@@ -1,7 +1,12 @@
-# Wanxiang/Squirrel setup based on:
-# https://zhuanlan.zhihu.com/p/2053131335154373973
+# Global Rime settings for the Rime Ice (雾凇拼音) scheme.
 patch:
+  # Only the full-pinyin scheme; the bundled double-pinyin and T9 schemas are
+  # not wanted on this machine.
+  schema_list:
+    - schema: rime_ice
+  # Seven candidates per page, matching the previous setup.
   menu/page_size: 7
-  # CapsLock toggles Chinese/English; clear unfinished pinyin first.
+  # CapsLock toggles Chinese/English; see rime_ice.custom.yaml for why the
+  # switch lives in the schema rather than here.
   ascii_composer/good_old_caps_lock: false
   ascii_composer/switch_key/Caps_Lock: commit_code

@@ -1,5 +1,5 @@
-# Wanxiang/Squirrel setup based on:
-# https://zhuanlan.zhihu.com/p/2053131335154373973
+# Squirrel appearance: Solarized light/dark schemes, horizontal candidates,
+# and per-application input behaviour.
 patch:
   style/color_scheme: solarized_light
   style/color_scheme_dark: solarized_dark

@@ -179,7 +179,7 @@ answers as defaults) or by re-running the bootstrap with the flag.
 | Tools and runtimes (most of the toolset) | `home/.chezmoidata/mise.toml` → `~/.config/mise/config.toml` (seeded, then reconciled: missing tools added, existing versions kept) | mise (`mise use -g`, `mise up`) and `scripts/runtimes.py` |
 | Node ecosystem | `home/.chezmoidata/node.toml` → `~/.nvm` | nvm and `scripts/node.py` |
 | OS-level packages (zsh, GNU userland, git, vim, wget, rsync, tree, xclip) | `home/.chezmoidata/packages.toml` | `scripts/packages.py` (brew / apt / dnf / yum) |
-| Rime/Squirrel input method | `home/.chezmoidata/rime.toml` + `rime/` → persistent `~/Library/Rime` | `scripts/rime.py` (Wanxiang assets and grammar model) |
+| Rime/Squirrel input method | `home/.chezmoidata/rime.toml` + `rime/` → persistent `~/Library/Rime` | `scripts/rime.py` (Rime Ice scheme and dictionaries) |
 | Agent capabilities | `scripts/agents.py` manifest | the agents' own CLIs, projected by `setup.py` |
 
 The rule from ADR-0009 survives: **a file a tool rewrites at runtime is never a
@@ -277,17 +277,17 @@ and installs what is missing.
 
 The macOS Squirrel cask is declared in `packages.toml`; its input-method bundle
 is installed at `/Library/Input Methods/Squirrel.app`. `rime.py` then seeds the
-persistent `~/Library/Rime` link with the pinned Wanxiang Base scheme and
-`wanxiang-lts-zh-hans.gram` model, and applies the custom YAML files under
-`rime/`. The defaults use half-width punctuation. Squirrel stays in Chinese mode
-in every application; direct English input should use macOS ABC. After the first
-apply, choose **Deploy** from Squirrel's menu (or restart Squirrel) to build the
-schema.
+persistent `~/Library/Rime` link with the pinned [Rime Ice](https://github.com/iDvel/rime-ice)
+release, and applies the custom YAML files under `rime/`. After the first apply,
+choose **Deploy** from Squirrel's menu (or restart Squirrel) to build the schema.
 
-Following [issue #968](https://github.com/rime/squirrel/issues/968), Shift and
-CapsLock do not toggle its English mode, and Squirrel's bundled per-application
-English defaults are overridden to Chinese. Wanxiang's mixed-input English
-candidates stay available; use macOS ABC when you need direct English input.
+The scheme's own conventions are relied on rather than patched away: `/` and the
+other half-width punctuation commit straight from `punctuator/half_shape`, `v`
+opens the symbol table (`vfh`, `vsx`, …), `uU` is the radical/character-assembly
+prefix (`uUbaishao` → 的), and `` ` `` is the in-composition auxiliary-code
+filter. CapsLock switches Chinese/English — with macOS ABC disabled it is the
+only way in and out of plain letter input — and `rime_ice.custom.yaml` enables
+the n/l, in/ing and en/eng fuzzy pairs.
 
 ### A persistent `$HOME` path → `home/.chezmoidata/envlinks.toml`
 

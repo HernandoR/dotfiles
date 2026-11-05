@@ -1,10 +1,10 @@
 #!/bin/sh
 # Squirrel is macOS-only. The Rime directory is an env link because Squirrel
 # writes userdb/build files at runtime; this step installs the reviewed
-# Wanxiang assets and custom YAML into that persistent directory.
+# Rime scheme assets and custom YAML into that persistent directory.
 #   rime.toml: {{ include ".chezmoidata/rime.toml" | sha256sum }}
 #   rime.py: {{ include (joinPath .chezmoi.workingTree "scripts" "rime.py") | sha256sum }}
-#   custom YAML: {{ include (joinPath .chezmoi.workingTree "rime" "default.custom.yaml") | sha256sum }} {{ include (joinPath .chezmoi.workingTree "rime" "squirrel.custom.yaml") | sha256sum }} {{ include (joinPath .chezmoi.workingTree "rime" "wanxiang.custom.yaml") | sha256sum }}
+#   custom YAML: {{ include (joinPath .chezmoi.workingTree "rime" "default.custom.yaml") | sha256sum }} {{ include (joinPath .chezmoi.workingTree "rime" "squirrel.custom.yaml") | sha256sum }} {{ include (joinPath .chezmoi.workingTree "rime" "rime_ice.custom.yaml") | sha256sum }}
 set -eu
 # A stale VIRTUAL_ENV in the caller's shell makes `uv run --script` try to use
 # that venv's interpreter and fail. These are PEP 723 standalone scripts; uv

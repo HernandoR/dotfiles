@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Install the pinned Wanxiang Base scheme and grammar model for Squirrel."""
+"""Install the pinned Rime scheme and dictionaries for Squirrel."""
 import argparse
 import hashlib
 import pathlib
@@ -42,7 +42,7 @@ def extract_archive(archive, target):
         for member in bundle.infolist():
             path = pathlib.PurePosixPath(member.filename)
             if path.is_absolute() or ".." in path.parts:
-                raise RuntimeError(f"unsafe path in Wanxiang archive: {member.filename}")
+                raise RuntimeError(f"unsafe path in Rime archive: {member.filename}")
             destination = target.joinpath(*path.parts)
             if member.is_dir():
                 destination.mkdir(parents=True, exist_ok=True)
@@ -60,6 +60,38 @@ def extract_archive(archive, target):
                 continue
             with bundle.open(member) as source, destination.open("wb") as output:
                 shutil.copyfileobj(source, output)
+
+
+def prune_radical_dict(target):
+    """Drop character-assembly entries a normal font cannot render.
+
+    rime-radical-pinyin lists ~132k characters, most in CJK Extension B and
+    beyond (U+20000+). A bare `uUb` therefore fills the candidate window with
+    tofu boxes. Keep only CJK Unified Ideographs (U+4E00-U+9FFF): ~39k common
+    characters, which still covers the assembly use case.
+    """
+    path = target / "radical_pinyin.dict.yaml"
+    if not path.exists():
+        return
+    kept, dropped, header_open = [], 0, False
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+        stripped = line.strip()
+        # Everything between "---" and "..." is the YAML header (name, version,
+        # sort); it must survive untouched.
+        if stripped in {"---", "..."}:
+            header_open = stripped == "---"
+            kept.append(line)
+            continue
+        body = line.split("\t", 1)[0]
+        if header_open or line.startswith("#") or not stripped:
+            kept.append(line)
+        elif all("\u4e00" <= char <= "\u9fff" for char in body):
+            kept.append(line)
+        else:
+            dropped += 1
+    if dropped:
+        path.write_text("".join(kept), encoding="utf-8")
+        log(f"pruned {dropped} unrenderable entries from radical_pinyin.dict.yaml")
 
 
 def copy_if_changed(source, destination):
@@ -81,36 +113,31 @@ def main():
 
     config = tomllib.loads(DATA.read_text())["rime"]
     target = pathlib.Path(args.state_root) / "Library" / "Rime"
-    marker = target / ".dotfiles-wanxiang-version"
+    marker = target / ".dotfiles-rime-version"
     needs_assets = not marker.exists() or marker.read_text().strip() != config["version"]
-    custom = (
-        SOURCE / "default.custom.yaml",
-        SOURCE / "squirrel.custom.yaml",
-        SOURCE / "wanxiang.custom.yaml",
-    )
+    # Everything under rime/ is ours to sync: the *.custom.yaml patches and any
+    # supplementary dictionaries they reference.
+    custom = sorted(SOURCE.glob("*.yaml"))
     if args.plan:
         if needs_assets:
-            print("install\tRime: Wanxiang Base + wanxiang-lts-zh-hans grammar model")
+            print(f"install\tRime: {config['version']} (scheme + dictionaries)")
         for path in custom:
             print(f"config\tRime: sync {path.name}")
         return
     if args.dry_run:
         if needs_assets:
-            log(f"would install Wanxiang assets into {target}")
+            log(f"would install {config['version']} into {target}")
         return
 
     target.mkdir(parents=True, exist_ok=True)
     if needs_assets:
         with tempfile.TemporaryDirectory(prefix="dotfiles-rime-") as tmp:
             tmpdir = pathlib.Path(tmp)
-            archive = tmpdir / "wanxiang-base.zip"
-            grammar = tmpdir / "wanxiang-lts-zh-hans.gram"
-            log("downloading and verifying Wanxiang Base")
+            archive = tmpdir / "rime-ice.zip"
+            log(f"downloading and verifying {config['version']}")
             fetch(config["base_url"], config["base_sha256"], archive)
             extract_archive(archive, target)
-            log("downloading and verifying Wanxiang grammar model")
-            fetch(config["grammar_url"], config["grammar_sha256"], grammar)
-            shutil.copy2(grammar, target / "wanxiang-lts-zh-hans.gram")
+        prune_radical_dict(target)
         marker.write_text(config["version"] + "\n")
     for path in custom:
         copy_if_changed(path, target / path.name)
