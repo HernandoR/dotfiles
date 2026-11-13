@@ -3,9 +3,13 @@
 #   ~/.exports     variables (repo), ending in ~/.exports.local (machine-local)
 #   ~/.path        PATH (repo), ending in ~/.path.local (machine-local)
 #   ~/.jc_env.sh   the job-controller (jcc devpod) env, injected by the platform;
-#                  last, so the platform's values win
+#                  its values win over the two above
+#   ~/.config/zsh/local-disk.zsh
+#                  after the platform, on purpose: moves the uv cache, uv's
+#                  interpreters, venvs and .pyc off /fsx onto local disk
+#                  (Linux only; the one place the platform is overruled)
 # .zprofile and Claude Code's CLAUDE_ENV_FILE re-run this file; see each.
-for f in "$HOME/.exports" "$HOME/.path" "$HOME/.jc_env.sh"; do
+for f in "$HOME/.exports" "$HOME/.path" "$HOME/.jc_env.sh" "$HOME/.config/zsh/local-disk.zsh"; do
   [ -r "$f" ] && . "$f"
 done
 unset f

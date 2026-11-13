@@ -116,6 +116,20 @@ protect anybody — it hangs the run. Two interactive surfaces remain, both
 outside the apply path and both invoked by hand: `dotfiles-postsetup` (OAuth
 logins) and `brew-cask-interactive-install.sh` (a picker).
 
+### Local disk for Python (2026-11-13)
+
+On Linux, `~/.zshenv` sources `~/.config/zsh/local-disk.zsh` **after**
+`~/.jc_env.sh`. This is the one deliberate exception to "the platform's values
+win": the jcc devpod injects `UV_CACHE_DIR` and `UV_PYTHON_INSTALL_DIR` on
+`/fsx` (Lustre), where a `stat()` costs ~100× local disk. The file moves the uv
+cache, uv's interpreters and `PYTHONPYCACHEPREFIX` under `$HOME` and unsets
+`PYTHONDONTWRITEBYTECODE` (the Claude desktop app sets it for Claude Code). A uv
+shim first on PATH (`~/.local/share/dotfiles/shims/uv`) makes a `/fsx` project's
+`.venv` a symlink into `~/.cache/venvs/`, recreating the target after a pod
+recreation. Measured on mldatakit (12.8k tests): `pytest --collect-only` 163 s →
+18 s, the pre-push gate 524 s → 342 s. The trade-off: local disk is wiped with
+the pod, so the first `uv sync` afterwards rebuilds (~1 min).
+
 ## Consequences
 
 - **Bootstrap needs no root** for the user half: uv, chezmoi and mise all

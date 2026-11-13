@@ -8,3 +8,8 @@
 .claude/worktrees/
 
 **/.claude/settings.local.json
+
+# A uv project on /fsx gets `.venv` as a symlink to local disk (the uv shim,
+# ~/.local/share/dotfiles/shims/uv). A repo that ignores `.venv/` with the
+# slash does not match a symlink, so ignore the bare name here too.
+.venv

@@ -18,6 +18,11 @@ unset _node_bins
 # --- PATH ----------------------------------------------------------------------
 typeset -U path PATH
 path=(
+{{- if eq .chezmoi.os "linux" }}
+  # The uv shim (keeps /fsx projects' .venv on local disk; see
+  # ~/.config/zsh/local-disk.zsh). First, so it wraps whichever uv is installed.
+  "$HOME/.local/share/dotfiles/shims"
+{{- end }}
   "$HOME/bin"
   "$HOME/.local/bin"           # uv / chezmoi / mise installers, agent CLIs
 {{- if eq .chezmoi.os "darwin" }}

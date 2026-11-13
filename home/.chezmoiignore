@@ -5,3 +5,10 @@
 # chezmoi source entries: scripts/env_links.py owns them from the inventory in
 # .chezmoidata/envlinks.toml (ADR-0013), so nothing needs excluding for them.
 README.md
+
+# The uv shim and its local-disk env are Linux-only (macOS homes are local, and
+# the shim uses GNU stat); ~/.path only puts the shim dir on PATH on Linux.
+{{ if ne .chezmoi.os "linux" }}
+.local/share/dotfiles/shims
+.config/zsh/local-disk.zsh
+{{ end }}

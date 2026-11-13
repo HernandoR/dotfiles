@@ -203,8 +203,20 @@ The environment of every zsh is one chain, run by `~/.zshenv` (and again by
 ```text
 ~/.exports    repo variables (home/dot_exports.tmpl)  -> ~/.exports.local
 ~/.path       repo PATH      (home/dot_path.tmpl)     -> ~/.path.local
-~/.jc_env.sh  the jcc devpod environment, injected by the platform — last, so it wins
+~/.jc_env.sh  the jcc devpod environment, injected by the platform — wins over the above
+~/.config/zsh/local-disk.zsh
+              Linux: uv cache, uv's interpreters, venvs and .pyc on local disk —
+              after the platform on purpose, the one place it is overruled
 ```
+
+`local-disk.zsh` exists because `/fsx` is Lustre, where a `stat()` costs
+~100× local disk and Python imports are a stat storm. It points `UV_CACHE_DIR`,
+`UV_PYTHON_INSTALL_DIR` and `PYTHONPYCACHEPREFIX` under `$HOME` (local overlay),
+unsets `PYTHONDONTWRITEBYTECODE`, and pairs with the uv shim
+(`home/dot_local/share/dotfiles/shims/executable_uv`, first on PATH), which
+makes a `/fsx` project's `.venv` a symlink into `~/.cache/venvs/`. Both are
+skipped on macOS (`.chezmoiignore`). A recreated pod loses the local disk; the
+next `uv sync`/`uv run` rebuilds the venv.
 
 Four files under the state root, linked into `$HOME`, seeded as comment-only
 and never touched again by the repo:

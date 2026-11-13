@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# ~/.local/share/dotfiles/shims/uv — a thin shim in front of the real uv
+# (managed by chezmoi; ~/.path puts this directory first on Linux).
+#
+# One job: when a uv project lives on a network filesystem (/fsx is Lustre),
+# make its `.venv` a symlink to a directory on local disk before uv runs, so
+# the venv uv builds — and every import from it — is local. See
+# ~/.config/zsh/local-disk.zsh for the measurements and the other variables.
+#
+#   <project>/.venv -> $UV_LOCAL_VENV_ROOT/<project-name>-<hash of its path>
+#
+# A symlink rather than UV_PROJECT_ENVIRONMENT, so editors and a direct
+# `.venv/bin/python` find the same venv. The shim recreates the target dir when
+# it is missing (a recreated pod wipes local disk): uv refuses a dangling
+# `.venv` symlink but fills an empty directory.
+#
+# Hands off (plain exec of the real uv) when:
+#   - the command is not one that builds the project venv (run/sync/add/remove);
+#   - UV_PROJECT_ENVIRONMENT is set (the caller chose a venv) or UV_LOCAL_VENV=0;
+#   - there is no project, or it is on local disk;
+#   - `.venv` is already a real directory: that one is only reported, never
+#     moved — `rm -rf .venv` and the next uv command rebuilds it locally.
+set -u
+
+shim_dir="${BASH_SOURCE[0]%/*}"
+real=""
+IFS=: read -r -a _dirs <<<"${PATH:-}"
+for d in "${_dirs[@]}"; do
+  [[ -z $d || $d == "$shim_dir" || $d -ef $shim_dir ]] && continue
+  if [[ -f $d/uv && -x $d/uv ]]; then real="$d/uv"; break; fi
+done
+if [[ -z $real ]]; then
+  echo "uv shim: no real uv on PATH besides $shim_dir" >&2
+  exit 127
+fi
+
+pass() { exec "$real" "$@"; }
+
+[[ -n ${UV_PROJECT_ENVIRONMENT:-} || ${UV_LOCAL_VENV:-1} == 0 ]] && pass "$@"
+
+# Find the subcommand and any --directory/--project that moves project discovery.
+loc_args=()
+sub=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  a=${args[i]}
+  case $a in
+    --directory | --project) loc_args+=("$a" "${args[i + 1]:-}"); ((i++)) ;;
+    --directory=* | --project=*) loc_args+=("$a") ;;
+    --cache-dir | --config-file | --color | --python-preference | --allow-insecure-host) ((i++)) ;;
+    -*) ;;
+    *) sub=$a; break ;;
+  esac
+done
+case $sub in run | sync | add | remove) ;; *) pass "$@" ;; esac
+
+root=$("$real" "${loc_args[@]}" workspace dir 2>/dev/null) || pass "$@"
+[[ -n $root && -d $root ]] || pass "$@"
+
+case "$(stat -f -c %T "$root" 2>/dev/null)" in
+  lustre | nfs | nfs4 | cifs | smb2 | fuse*) ;;
+  *) pass "$@" ;;
+esac
+
+venv_root=${UV_LOCAL_VENV_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/venvs}
+link="$root/.venv"
+
+if [[ -L $link ]]; then
+  target=$(readlink "$link")
+  [[ -d $target ]] || mkdir -p "$target"
+elif [[ -e $link ]]; then
+  echo "uv shim: $link is a real directory on a network filesystem (slow imports)." >&2
+  echo "uv shim: to move it to local disk: rm -rf '$link' (the next uv command rebuilds it)" >&2
+else
+  hash=$(printf '%s' "$root" | sha256sum | cut -c1-10)
+  target="$venv_root/${root##*/}-$hash"
+  mkdir -p "$target"
+  # Two uv commands can race to create the link; the loser's ln just fails.
+  ln -s "$target" "$link" 2>/dev/null || true
+fi
+
+pass "$@"
