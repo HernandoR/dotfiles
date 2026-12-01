@@ -212,6 +212,42 @@ mode = "600"
 kind = "file"
 mode = "600"
 
+# zoxide's frecency database: rewritten on every `cd`, and like shell history it
+# is only useful if it accumulates across container recreations. Whole-dir link
+# because zoxide saves db.zo by writing a temp file next to it and renaming it
+# over the original, which would replace a file-level link. This is the
+# Linux/XDG location; macOS zoxide uses ~/Library/Application Support/zoxide,
+# so there the link is placed but unused.
+[envlinks.entries.".local/share/zoxide"]
+kind = "dir"
+mode = "755"
+preserve_dir = true
+
+# jj's per-repo config (`jj config set --repo`, and the repo ids jj records for
+# them) lives here, not in the repos. The repos themselves sit on persistent
+# volumes, so this dir must persist too or they lose their config at every
+# container recreation. ~/.config/jj/config.toml itself is chezmoi-managed.
+[envlinks.entries.".config/jj/repos"]
+kind = "dir"
+mode = "700"
+preserve_dir = true
+
+# nmem CLI state: session-sync job cursors (which agent sessions were already
+# uploaded) plus its update check. Lost cursors make the next sync upload every
+# session again. 755 to match what nmem creates; credentials come from
+# NMEM_API_KEY in ~/.exports.local, not from a file here.
+[envlinks.entries.".nowledge-mem"]
+kind = "dir"
+mode = "755"
+preserve_dir = true
+
+# Composio CLI: `composio login` writes its API key here, so the login survives
+# a container rebuild like gh's and hf's. 700 because of that key.
+[envlinks.entries.".composio"]
+kind = "dir"
+mode = "700"
+preserve_dir = true
+
 # --- environment-specific (the former prod/* branch deltas) -------------------
 
 # jcc: intranet-only tool. Its config holds a bearer token and an internal
