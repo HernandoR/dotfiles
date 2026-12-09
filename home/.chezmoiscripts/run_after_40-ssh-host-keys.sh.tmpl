@@ -1,0 +1,29 @@
+#!/bin/sh
+# Keep a devpod's SSH host identity across container recreation. The image bakes
+# its sshd host keys in at build time, so a pod from a newer image presents new
+# keys and clients refuse it ("REMOTE HOST IDENTIFICATION HAS CHANGED";
+# StrictHostKeyChecking=accept-new only accepts unknown hosts). The first apply
+# saves this pod's keys under the state root; every later apply puts them back.
+# No sshd restart: OpenSSH before 9.8 re-execs per connection and reads the key
+# files from disk, so new connections get the restored keys.
+set -eu
+{{ if eq .env "mewtant" -}}
+store={{ joinPath .stateRoot ".ssh-host-keys" | quote }}
+[ "$(id -u)" = 0 ] && [ -d /etc/ssh ] || exit 0
+if [ ! -d "$store" ]; then
+  mkdir -m 700 "$store"
+  cp -p /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub "$store"/
+  echo "ssh-host-keys: saved this pod's host keys to $store"
+  exit 0
+fi
+for key in "$store"/ssh_host_*_key; do
+  [ -f "$key" ] && [ -f "$key.pub" ] || continue
+  name=$(basename "$key")
+  cmp -s "$key" "/etc/ssh/$name" && cmp -s "$key.pub" "/etc/ssh/$name.pub" && continue
+  install -m 600 "$key" "/etc/ssh/$name"
+  install -m 644 "$key.pub" "/etc/ssh/$name.pub"
+  echo "ssh-host-keys: restored $name"
+done
+{{- else -}}
+exit 0
+{{- end }}

@@ -53,6 +53,18 @@ mode = "700"
 kind = "dir"
 mode = "700"
 
+# not3 (the T3 Code fork): its home holds the thread database
+# (userdata/statev2.sqlite), pairing and environment identity, and the managed
+# worktrees and scratch folders threads run in. All of it is lost with the
+# container otherwise (it was, 2026-12-09). SQLite WAL works on /fsx because
+# Lustre is mounted with `flock`. Stop the not3 server before the first link:
+# preserve_dir copies the live directory, and a copied open WAL can be torn.
+# 700 — secrets/ and environment-auth.json hold credentials.
+[envlinks.entries.".not3"]
+kind = "dir"
+mode = "700"
+preserve_dir = true
+
 # --- shell / machine state ---------------------------------------------------
 
 # Machine-local escape hatches, sourced by zsh (the tail of the managed ~/.exports
