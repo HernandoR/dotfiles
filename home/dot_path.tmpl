@@ -11,7 +11,7 @@
 # nvm.sh is sourced by .zshrc (interactive only — it is slow and a shell
 # function). For everything else — editor hosts, ACP servers, `just` recipes,
 # the setup scripts — put the newest installed Node's bin on PATH directly.
-_node_bins=("${NVM_DIR:-$HOME/.nvm}"/versions/node/*/bin(N/On))
+_node_bins=("${NVM_DIR:-$HOME/.nvm}"/versions/node/*/bin(N/Onn))
 [ ${#_node_bins} -gt 0 ] && _node_default="${_node_bins[1]}" || _node_default=""
 unset _node_bins
 
@@ -36,9 +36,9 @@ path=(
 {{- end }}
   "$PNPM_HOME/bin"
   ${_node_default:+"$_node_default"}
-  "$HOME/.pixi/bin"
-  "$HOME/miniconda3/bin"
-  /usr/local/cuda/bin
+  "$HOME/.pixi/bin"(N-/)
+  "$HOME/miniconda3/bin"(N-/)
+  /usr/local/cuda/bin(N-/)
   $path
   # mise shims LAST, as a fallback: `mise activate zsh` (in .zshrc) prepends the
   # real tool dirs at the first prompt, but a process that is not an interactive

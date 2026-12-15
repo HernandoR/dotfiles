@@ -15,7 +15,7 @@ version = "lts/*"
 # version). pnpm first: PNPM_HOME (~/.exports) is where pnpm's OWN globals go.
 globals = [
   "pnpm",
-  # Lark CLI — `npx @larksuite/cli@latest install` runs in the post-login setup;
-  # the package is kept installed so the runtime is present.
+  # Lark CLI — configured and logged in by post-login setup (lark.toml);
+  # the package is kept installed so `lark-cli` is on PATH.
   "@larksuite/cli",
 ]

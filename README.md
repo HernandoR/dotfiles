@@ -189,7 +189,7 @@ chezmoi source entry.** It is an env-link entry.
 
 `--env mewtant` replaces the old `prod/mewtant` branch: it uses
 `/fsx/hernando/dotfile_home_link_src` and enables the entries gated with
-`envs = [...]` in `envlinks.toml` (`.jcc.yaml`, `.lark-cli`, `.vscode-server`,
+`envs = [...]` in `envlinks.toml` (`.jcc.yaml`, `.vscode-server`,
 `.zed_server`, `~/.local/bin/jcc`). `default` uses
 `$HOME/dotfile_home`; the former `ec2-wo-fsx` value is retained as a
 backwards-compatible alias and follows `default` exactly. `main` is the only
@@ -339,9 +339,10 @@ stays in its own config, which lives on the state root through the env links.
 `~/.agents` instruction and skills roots directly, so it needs no projection.
 Codex was dropped on 2026-10-23 (ADR-0011 update log).
 `setup.py` projects the manifest whenever it changes; the steps that need a
-human (the gh and hf logins, and with agents the Lark CLI installer, its app
-config and OAuth login, and nmem) are written to
-`~/.local/share/dotfiles/post-login-setup.sh` — run `dotfiles-postsetup` once.
+human (the gh and hf logins, and with agents the core Lark skills
+(`home/.chezmoidata/lark.toml`), its app config and OAuth login, and nmem) are
+written to `~/.local/share/dotfiles/post-login-setup.sh` — run
+`dotfiles-postsetup` once.
 
 **Auth is a CLI login, not an exported token.** `gh` and `hf` are logged in by
 that script with their own commands (`gh auth login --web`, `hf auth login`);
@@ -456,7 +457,7 @@ scripts/
   setup.py        login shell, runtimes, agents, system components
   agents.py       the ADR-0011 manifest           components.py / managers.py / context.py
   check.py        `just check`
-  docker-rootless-pod/, export-mnemopi-banks.py, brew_cask_install.py   standalone helpers
+  docker-rootless-pod/, brew_cask_install.py   standalone helpers
 docs/plans/       ADRs (0013 governs)      docs/rfc/   RFCs (0006 = this migration)
 ```
 

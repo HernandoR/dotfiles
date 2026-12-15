@@ -63,13 +63,13 @@
 [tag]
 	gpgsign = false
 
-# difftastic as the external differ (`difft`, from packages.toml).
+# difftastic as the external differ (`difft`, from mise.toml).
 [diff]
 	external = difft
 [diff "bin"]
 	textconv = hexdump -v -C
 
-# Syntax-aware merge driver (binary from packages.toml; file types in
+# Syntax-aware merge driver (binary from mise.toml; file types in
 # ~/.config/git/attributes).
 [merge "mergiraf"]
 	name = mergiraf
@@ -88,4 +88,4 @@
 	untrackedCache = true
 
 [help]
-	autocorrect = 1
+	autocorrect = prompt

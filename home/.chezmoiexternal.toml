@@ -1,32 +1,28 @@
 # zsh plugins, fetched by chezmoi as archives (no package manager involved).
 # Load order is fixed in dot_zshrc.tmpl: completions on fpath -> compinit ->
-# fzf-tab -> autosuggestions -> ... -> syntax-highlighting LAST. Refreshed at
-# most weekly; `chezmoi apply --refresh-externals` forces it.
+# fzf-tab -> autosuggestions -> ... -> syntax-highlighting LAST. Pinned by commit
+# SHA to avoid mutable upstream branch drift.
 
 [".local/share/zsh/plugins/fzf-tab"]
     type = "archive"
-    url = "https://github.com/Aloxaf/fzf-tab/archive/refs/heads/master.tar.gz"
+    url = "https://github.com/Aloxaf/fzf-tab/archive/24105b15714bfec37989ed5c5b6e60f572253019.tar.gz"
     exact = true
     stripComponents = 1
-    refreshPeriod = "168h"
 
 [".local/share/zsh/plugins/zsh-autosuggestions"]
     type = "archive"
-    url = "https://github.com/zsh-users/zsh-autosuggestions/archive/refs/heads/master.tar.gz"
+    url = "https://github.com/zsh-users/zsh-autosuggestions/archive/85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5.tar.gz"
     exact = true
     stripComponents = 1
-    refreshPeriod = "168h"
 
 [".local/share/zsh/plugins/zsh-syntax-highlighting"]
     type = "archive"
-    url = "https://github.com/zsh-users/zsh-syntax-highlighting/archive/refs/heads/master.tar.gz"
+    url = "https://github.com/zsh-users/zsh-syntax-highlighting/archive/0c549153c86faeac6078497c9c34a4abb11da001.tar.gz"
     exact = true
     stripComponents = 1
-    refreshPeriod = "168h"
 
 [".local/share/zsh/plugins/zsh-completions"]
     type = "archive"
-    url = "https://github.com/zsh-users/zsh-completions/archive/refs/heads/master.tar.gz"
+    url = "https://github.com/zsh-users/zsh-completions/archive/496e684ffa1bc6bb7f89aada79943a40f10b2a00.tar.gz"
     exact = true
     stripComponents = 1
-    refreshPeriod = "168h"

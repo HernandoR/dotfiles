@@ -18,7 +18,7 @@
 
 # Cross-agent instruction + loose-skills root (ADR-0011 plane 1), shared MCP
 # source, and the retired shared memory archive:
-#   AGENTS.md  skills/  mcp.json  memory/  memory-archive/
+#   AGENTS.md  skills/  mcp.json  memory-archive/
 # Written by the owner and the agents; being on the shared state volume is what
 # makes the memory plane cross-machine with no service and no credential.
 [envlinks.entries.".agents"]
@@ -260,6 +260,11 @@ kind = "dir"
 mode = "700"
 preserve_dir = true
 
+# lark-cli: Lark tooling — auth tokens, cache and logs, all mutable.
+[envlinks.entries.".lark-cli"]
+kind = "dir"
+mode = "700"
+
 # --- environment-specific (the former prod/* branch deltas) -------------------
 
 # jcc: intranet-only tool. Its config holds a bearer token and an internal
@@ -267,12 +272,6 @@ preserve_dir = true
 [envlinks.entries.".jcc.yaml"]
 kind = "file"
 mode = "600"
-envs = ["mewtant"]
-
-# lark-cli: intranet Lark tooling — auth tokens, cache and logs, all mutable.
-[envlinks.entries.".lark-cli"]
-kind = "dir"
-mode = "700"
 envs = ["mewtant"]
 
 # Remote-IDE server trees: these hosts are only reached over SSH from a local

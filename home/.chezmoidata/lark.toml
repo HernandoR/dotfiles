@@ -16,6 +16,17 @@
 [lark]
 brand = "lark"
 lang = "zh_cn"
+# Minimum core skills installed into ~/.agents/skills via `npx skills add`
+# instead of `@larksuite/cli install` (which prompts and drops all ~28 skills).
+# Set `skills = []` to skip installing Lark skills altogether.
+skills_source = "https://open.feishu.cn/lark-cli/skills/regular"
+skills = [
+  "lark-shared",
+  "lark-doc",
+  "lark-im",
+  "lark-drive",
+  "lark-base",
+]
 scopes = [
   "auth:user.id:read",
   "base:app:copy", "base:app:create", "base:app:read", "base:app:update",

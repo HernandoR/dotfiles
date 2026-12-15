@@ -115,6 +115,8 @@ def check_data():
 
     lark = tomllib.loads((DATA / "lark.toml").read_text()).get("lark", {})
     scopes = lark.get("scopes", [])
+    skills = lark.get("skills", [])
+    skills_source = lark.get("skills_source", "")
     if not (lark.get("brand") and lark.get("lang") and scopes):
         fail("lark.toml: needs brand, lang and a scopes list")
     if len(set(scopes)) != len(scopes):
@@ -122,7 +124,11 @@ def check_data():
     bad = [s for s in scopes if not re.fullmatch(r"[\w.]+(:[\w.]+)*", s)]
     if bad:
         fail(f"lark.toml: malformed scopes: {', '.join(bad)}")
-    ok(f"lark.toml: {len(scopes)} allowed user scopes")
+    if skills and not skills_source:
+        fail("lark.toml: skills set without skills_source")
+    if len(set(skills)) != len(skills):
+        fail("lark.toml: duplicate skills")
+    ok(f"lark.toml: {len(scopes)} allowed user scopes, {len(skills)} core skills")
 
 
 def check_scripts():
@@ -133,7 +139,7 @@ def check_scripts():
         except py_compile.PyCompileError as exc:
             fail(f"{path.name}: {exc}")
             continue
-        if path.name in ("brew_cask_install.py", "export-mnemopi-banks.py", "check.py"):
+        if path.name in ("brew_cask_install.py", "check.py"):
             ok(f"{path.name} compiles")
             continue
         res = subprocess.run(["uv", "run", "--script", str(path), "--help"], capture_output=True, text=True)

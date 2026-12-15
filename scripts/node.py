@@ -50,8 +50,7 @@ def load():
 def nvm(ctx, *cmd, capture=False):
     """Run `nvm ...` (a shell function) through bash with nvm.sh sourced."""
     line = f'export NVM_DIR="{NVM_DIR}"; . "{NVM_SH}"; ' + " ".join(cmd)
-    return ctx.run_command(["bash", "-lc", line] if False else ["bash", "-c", line],
-                           capture_output=capture, check=False)
+    return ctx.run_command(["bash", "-c", line], capture=capture, check=False)
 
 
 def installed_node_bins():
@@ -75,7 +74,7 @@ def global_missing(npm, globals_):
     if not npm:
         return list(globals_)
     res = subprocess.run([str(npm), "ls", "-g", "--depth=0", "--parseable"], capture_output=True, text=True)
-    have = {pathlib.Path(line).name if not line.split("/")[-2:-1] == ["@"] else line for line in res.stdout.splitlines()}
+    have = {pathlib.Path(line).name for line in res.stdout.splitlines() if line.strip()}
     have_scoped = {"/".join(pathlib.Path(line).parts[-2:]) for line in res.stdout.splitlines()}
     return [g for g in globals_ if g not in have and g not in have_scoped]
 

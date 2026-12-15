@@ -110,7 +110,7 @@ PI_MCP = HOME / ".pi" / "agent" / "mcp.json"
 # ~/.agents/memory/memory.jsonl still exists on disk — nothing here deletes it —
 # but no agent is pointed at it any more; see the module docstring for why and for
 # what replaced it.
-# Where the retired mnemopi banks are exported to (scripts/export-mnemopi-banks.py).
+# Where the retired mnemopi banks were exported to.
 # Read by a human or grepped by an agent; deliberately NOT auto-loaded as context.
 SHARED_MEMORY_ARCHIVE = AGENTS_DIR / "memory-archive"
 

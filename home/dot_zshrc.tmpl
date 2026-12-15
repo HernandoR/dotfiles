@@ -16,11 +16,9 @@
 # agent's replay it only adds functions and aliases that change what a plain
 # command does. Returning loses no environment: the .zshenv chain runs in every
 # zsh, agent shells included (~/.exports, ~/.path — mise shims, the default
-# Node — and ~/.jc_env.sh). Only the machine-local hatches are kept, for ~/.proxy above all.
+# Node — and ~/.jc_env.sh). Only ~/.proxy is kept for agent shells.
 if [[ -n $CLAUDECODE ]]; then
-  for f in "$HOME/.proxy" "$HOME/.extra"; do
-    [ -r "$f" ] && . "$f"
-  done
+  [ -r "$HOME/.proxy" ] && . "$HOME/.proxy"
   return
 fi
 
@@ -33,7 +31,14 @@ fpath+=("$ZSH_PLUGINS/zsh-completions/src")
 [ -d /opt/homebrew/share/zsh/site-functions ] && fpath+=(/opt/homebrew/share/zsh/site-functions)
 [ -d /usr/share/zsh/vendor-completions ] && fpath+=(/usr/share/zsh/vendor-completions)
 
-autoload -U compinit && compinit -d "$HOME/.zcompdump"
+autoload -Uz compinit
+_zcd=("$HOME/.zcompdump"(N-.mh+24))
+if [[ ! -e "$HOME/.zcompdump" || ${#_zcd} -gt 0 ]]; then
+  compinit -d "$HOME/.zcompdump"
+else
+  compinit -C -d "$HOME/.zcompdump"
+fi
+unset _zcd
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 
 # --- plugins: fzf-tab, then autosuggestions -------------------------------------
@@ -70,14 +75,9 @@ export GPG_TTY=$(tty)
 # is what makes `nvm use` / `.nvmrc` work in this shell; ~/.path already put
 # the default Node on PATH for non-interactive callers.
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" --no-use
 
 {{- if eq .chezmoi.os "darwin" }}
-
-# Homebrew on macOS.
-if [ -x /opt/homebrew/bin/brew ]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
 
 # iTerm2 shell integration, if installed.
 [ -e "$HOME/.iterm2_shell_integration.zsh" ] && source "$HOME/.iterm2_shell_integration.zsh"
