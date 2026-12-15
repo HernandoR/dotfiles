@@ -340,6 +340,18 @@ MCP_SERVERS = (
     # replacement, nmem, is a hosted service behind a per-account bearer token, so it
     # cannot live in the repo at all — scripts/setup.py wires it from ~/.exports.local.
     #
+    # The two observability servers are in-cluster Kubernetes services: they resolve
+    # only from a devpod, so on any other machine they show as failed to connect.
+    McpServer(
+        "hp-openobserve", agents=("claude", "pi"),
+        url="http://openobserve-mcp.openobserve-standalone.svc.cluster.local/api/default/mcp",
+        note="OpenObserve logs/traces; in-cluster only",
+    ),
+    McpServer(
+        "hp-grafana", agents=("claude", "pi"),
+        url="http://grafana-mcp.victoria-metrics.svc.cluster.local:8000/mcp",
+        note="Grafana / VictoriaMetrics; in-cluster only (the bare :8000 root is a 404)",
+    ),
 )
 
 # Servers this repo used to declare and no longer does. Projection is otherwise
