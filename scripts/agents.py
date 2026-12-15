@@ -352,6 +352,19 @@ MCP_SERVERS = (
         url="http://grafana-mcp.victoria-metrics.svc.cluster.local:8000/mcp",
         note="Grafana / VictoriaMetrics; in-cluster only (the bare :8000 root is a 404)",
     ),
+    # The `dagster` plugin's bundled MCP server is Dagster+ (hosted) only. The
+    # self-hosted instance gets the community dagster-mcp over its GraphQL API,
+    # pinned so a new release is a reviewed change, and read-only (runs, run
+    # status, logs, failure summaries; no launch/terminate/reload).
+    McpServer(
+        "hp-dagster", agents=("claude", "pi"),
+        command="uvx", args=["dagster-mcp==0.12.3"],
+        env={
+            "DAGSTER_URL": "http://dagster-dagster-webserver.dagster.svc.cluster.local",
+            "DAGSTER_READ_ONLY": "true",
+        },
+        note="self-hosted Dagster runs/logs via GraphQL; read-only; in-cluster only",
+    ),
 )
 
 # Servers this repo used to declare and no longer does. Projection is otherwise
