@@ -7,11 +7,16 @@ import argparse
 import hashlib
 import pathlib
 import shutil
+import signal
+import subprocess
 import sys
 import tempfile
 import tomllib
 import urllib.request
 import zipfile
+
+if hasattr(signal, "SIGPIPE"):
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DATA = REPO / "home" / ".chezmoidata" / "rime.toml"
@@ -98,6 +103,8 @@ def copy_if_changed(source, destination):
     if not destination.exists() or source.read_bytes() != destination.read_bytes():
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
+        return True
+    return False
 
 
 def main():
@@ -115,9 +122,9 @@ def main():
     target = pathlib.Path(args.state_root) / "Library" / "Rime"
     marker = target / ".dotfiles-rime-version"
     needs_assets = not marker.exists() or marker.read_text().strip() != config["version"]
-    # Everything under rime/ is ours to sync: the *.custom.yaml patches and any
-    # supplementary dictionaries they reference.
-    custom = sorted(SOURCE.glob("*.yaml"))
+    # Everything under rime/ is ours to sync: the *.custom.yaml patches and the
+    # user-level files they point at (custom_phrase.txt).
+    custom = sorted(path for path in SOURCE.iterdir() if path.suffix in {".yaml", ".txt"})
     if args.plan:
         if needs_assets:
             print(f"install\tRime: {config['version']} (scheme + dictionaries)")
@@ -139,9 +146,16 @@ def main():
             extract_archive(archive, target)
         prune_radical_dict(target)
         marker.write_text(config["version"] + "\n")
+    changed = needs_assets
     for path in custom:
-        copy_if_changed(path, target / path.name)
-    log(f"ready at {target}; restart Squirrel or choose Deploy")
+        if copy_if_changed(path, target / path.name):
+            changed = True
+    squirrel = pathlib.Path("/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel")
+    if changed and squirrel.exists():
+        subprocess.run([str(squirrel), "--reload"], check=False)
+        log(f"ready at {target}; reloaded Squirrel")
+    else:
+        log(f"ready at {target}; restart Squirrel or choose Deploy")
 
 
 if __name__ == "__main__":

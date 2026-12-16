@@ -3,37 +3,28 @@
 # The upstream scheme already behaves the way this machine wants: "/" commits
 # immediately, `v` opens the symbol table, `uU` is the radical/assembly prefix
 # and "`" is the in-composition auxiliary-code filter. Only the settings that
-# differ from those defaults live here.
+# differ from those defaults live here (`ascii_composer` lives in
+# default.custom.yaml).
 patch:
-  # CapsLock switches Chinese/English. With macOS ABC disabled this is the only
-  # way into plain letter input, so good_old_caps_lock stays false: Squirrel
-  # then treats the key as a switch instead of an OS-level caps lock.
-  # commit_code keeps the pinyin typed so far instead of dropping it.
-  ascii_composer/good_old_caps_lock: false
-  ascii_composer/switch_key/Caps_Lock: commit_code
-  # Shift is a plain modifier; mixing it into the Chinese/English switch causes
-  # accidental mode flips in the middle of a word.
-  ascii_composer/switch_key/Shift_L: noop
-  ascii_composer/switch_key/Shift_R: noop
-
-  # Fuzzy sounds: keep the same three pairs the previous scheme had enabled.
+  # Fuzzy sounds, appended to the upstream rule list rather than replacing it.
+  # `speller/algebra/+` extends the list; assigning `speller/algebra:` wholesale
+  # would drop upstream's super-abbreviation, v/u conversion and typo-correction
+  # rules (that mistake broke `lue` -> 略 once already).
   # Each pair is listed in both directions so either spelling reaches the
-  # other's words. The block is written out in full because
-  # `speller/algebra` replaces the list rather than appending to it, so the
-  # three `erase` rules upstream ships for super-abbreviated input are repeated
-  # below (`__append` inside a patch value is stored literally, not applied).
-  speller/algebra:
+  # other's words. Since `speller/algebra/+` appends after upstream's
+  # `abbrev/^([a-z]).+$/$1/`, `l`/`n` require 2+ characters to avoid
+  # cross-contaminating single-letter abbreviations.
+  speller/algebra/+:
     # n - l
-    - derive/^l/n/
-    - derive/^n/l/
+    - derive/^l(.+)/n$1/
+    - derive/^n(.+)/l$1/
     # in - ing
     - derive/in$/ing/
     - derive/ing$/in/
     # en - eng
     - derive/en$/eng/
     - derive/eng$/en/
-    # Super-abbreviated input, from upstream rime_ice.schema.yaml.
-    - erase/^hm$/
-    - erase/^m$/
-    - erase/^n$/
-
+    # v - u for lue/略 is already covered by upstream's
+    # derive/^([nl])ue$/$1ve/ in the "v u 转换" block, so nothing is
+    # duplicated here; keeping the upstream rule list intact is what makes
+    # `lue` -> 略 work.

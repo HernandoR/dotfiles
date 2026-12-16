@@ -6,7 +6,13 @@ patch:
     - schema: rime_ice
   # Seven candidates per page, matching the previous setup.
   menu/page_size: 7
-  # CapsLock toggles Chinese/English; see rime_ice.custom.yaml for why the
-  # switch lives in the schema rather than here.
+  # CapsLock switches Chinese/English. With macOS ABC disabled this is the only
+  # way into plain letter input, so good_old_caps_lock stays false: Squirrel
+  # then treats the key as a switch instead of an OS-level caps lock.
+  # commit_code keeps the pinyin typed so far instead of dropping it.
   ascii_composer/good_old_caps_lock: false
   ascii_composer/switch_key/Caps_Lock: commit_code
+  # Shift is a plain modifier; mixing it into the Chinese/English switch causes
+  # accidental mode flips in the middle of a word.
+  ascii_composer/switch_key/Shift_L: noop
+  ascii_composer/switch_key/Shift_R: noop

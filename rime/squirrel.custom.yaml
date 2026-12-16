@@ -1,32 +1,37 @@
-# Squirrel appearance: Solarized light/dark schemes, horizontal candidates,
+# Squirrel appearance: WeChat light/dark schemes, horizontal candidates,
 # and per-application input behaviour.
 patch:
-  style/color_scheme: solarized_light
-  style/color_scheme_dark: solarized_dark
+  style/color_scheme: wechat_light
+  style/color_scheme_dark: wechat_dark
   style/horizontal: true
-  style/inline_preedit: false
+  style/inline_preedit: true
   style/display_tray_icon: false
+  style/text_orientation: horizontal
+  style/candidate_list_layout: linear
+  style/candidate_format: "%c %@ "
+  style/font_face: PingFangSC
+  style/label_font_face: PingFangSC
+  style/comment_font_face: PingFangSC
+  style/font_point: 16
+  style/comment_font_point: 16
+  style/label_font_point: 13
+  style/corner_radius: 5
+  style/hilited_corner_radius: 5
+  style/border_height: 1
+  style/border_width: 1
+  style/line_spacing: 5
+  style/spacing: 10
+  style/base_offset: 0
+  style/alpha: 1
+  style/translucency: false
+  style/mutual_exclusive: false
+  style/surrounding_extra_expansion: 0
+  style/shadow_size: 0
   preset_color_schemes:
-    solarized_light:
-      border_height: 0x1
-      border_width: 0x1
-      comment_font_point: 0x10
-      corner_radius: 0x5
-      font_point: 0x10
-      hilited_corner_radius: 0x5
-      inline_preedit: true
-      label_font_point: 0xD
-      line_spacing: 0x5
-      spacing: 0xA
-      base_offset: 0x0
-      text_orientation: horizontal
-      candidate_list_layout: linear
-      color_space: srgb
-      candidate_format: "%c %@ "
-      font_face: PingFangSC
-      alpha: 0x1
-      author: 小码哥
+    wechat_light:
       name: 微信浅色／Wechat Light
+      author: 小码哥
+      color_space: srgb
       text_color: 0xFF424242
       hilited_text_color: 0xFFFFFFFF
       hilited_back_color: 0xFF79AF22
@@ -41,33 +46,10 @@ patch:
       comment_text_color: 0xFF999999
       candidate_back_color: 0xFFFFFFFF
       candidate_text_color: 0xFF3C3C3C
-      horizontal: true
-      label_font_face: PingFangSC
-      comment_font_face: PingFangSC
-      translucency: false
-      mutual_exclusive: false
-      surrounding_extra_expansion: 0x0
-      shadow_size: 0x0
-    solarized_dark:
-      border_height: 0x1
-      border_width: 0x1
-      comment_font_point: 0x10
-      corner_radius: 0x5
-      font_point: 0x10
-      hilited_corner_radius: 0x5
-      inline_preedit: true
-      label_font_point: 0xD
-      line_spacing: 0x5
-      spacing: 0xA
-      base_offset: 0x0
-      text_orientation: horizontal
-      candidate_list_layout: linear
-      color_space: srgb
-      candidate_format: "%c %@ "
-      font_face: PingFangSC
-      alpha: 0x1
-      author: 小码哥
+    wechat_dark:
       name: 微信深色／Wechat Dark
+      author: 小码哥
+      color_space: srgb
       hilited_text_color: 0xFFFFFFFF
       text_color: 0xFFBBBBBB
       hilited_back_color: 0xFF79AF22
@@ -82,13 +64,6 @@ patch:
       hilited_candidate_text_color: 0xFFFFFFFF
       hilited_candidate_label_color: 0xFFFFFFFF
       hilited_comment_text_color: 0xFFFFFFFF
-      horizontal: true
-      label_font_face: PingFangSC
-      comment_font_face: PingFangSC
-      translucency: false
-      mutual_exclusive: false
-      surrounding_extra_expansion: 0x0
-      shadow_size: 0x0
   # Squirrel bundles several app_options with ascii_mode: true. Override
   # those inherited defaults so this input method always starts in Chinese.
   app_options:
@@ -96,39 +71,23 @@ patch:
       ascii_mode: false
     com.alfredapp.Alfred:
       ascii_mode: false
-    com.runningwithcrayons.Alfred-2:
-      ascii_mode: false
-    com.blacktree.Quicksilver:
-      ascii_mode: false
     com.apple.Terminal:
       ascii_mode: false
-      no_inline: true
+      inline: false
     com.googlecode.iterm2:
       ascii_mode: false
-      no_inline: true
+      inline: false
     org.vim.MacVim:
       ascii_mode: false
-      no_inline: true
+      inline: false
       vim_mode: false
     com.apple.dt.Xcode:
       ascii_mode: false
-    com.barebones.textwrangler:
-      ascii_mode: false
-    com.macromates.TextMate.preview:
-      ascii_mode: false
-    com.github.atom:
-      ascii_mode: false
     com.microsoft.VSCode:
-      ascii_mode: false
-    com.sublimetext.2:
-      ascii_mode: false
-    org.gnu.Aquamacs:
       ascii_mode: false
     org.gnu.Emacs:
       ascii_mode: false
-      no_inline: true
-    co.zeit.hyper:
-      ascii_mode: false
+      inline: false
     com.google.Chrome:
       inline: true
     com.microsoft.edgemac:
