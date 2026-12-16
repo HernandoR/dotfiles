@@ -25,7 +25,10 @@ import argparse
 import logging
 import os
 import pathlib
+import shlex
 import shutil
+import tempfile
+import tomllib
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,8 +61,6 @@ LARK_DATA = REPO_DIR / "home" / ".chezmoidata" / "lark.toml"
 
 
 def _lark_settings():
-    import tomllib
-
     return tomllib.loads(LARK_DATA.read_text())["lark"]
 
 
@@ -192,6 +193,29 @@ def setup_agents(ctx, agent_ids):
     manifest and the per-agent commands). Non-interactive, so it runs on every
     bootstrap; what needs a TTY goes to the deferred script below. No privilege."""
     agents.provision(ctx, agent_ids, install_codegraph)
+
+
+DELTA = tomllib.loads((REPO_DIR / "home/.chezmoidata/delta.toml").read_text())["delta"]
+
+
+def delta_cli():
+    # An unrelated git-delta may own the PATH entry, even after installation.
+    for candidate in DELTA.get(sys.platform, []):
+        path = pathlib.Path(candidate).expanduser()
+        if path.is_file() and os.access(path, os.X_OK):
+            return path
+    return None
+
+
+def install_delta(ctx):
+    if sys.platform not in DELTA or delta_cli():
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        script = str(pathlib.Path(tmp) / "delta-install.sh")
+        ctx.run_command(["curl", "-fsSL", DELTA["installer"], "-o", script], stdin_devnull=True)
+        ctx.run_command(["sh", script, *DELTA["args"]], stdin_devnull=True)
+    if not ctx.dry_run and not delta_cli():
+        raise SystemExit("Delta installer finished but the bundled CLI was not found")
 
 
 def write_deferred_setup(ctx, agent_ids):
@@ -408,6 +432,13 @@ def write_deferred_setup(ctx, agent_ids):
         '  rm -f "${BASH_SOURCE[0]}"',
         "fi",
     ]
+    if cli := delta_cli():
+        # Keep the terminal for sign-in and let the normal cleanup run first.
+        lines.extend([
+            "",
+            'echo "Starting Delta runner (Ctrl+C to stop)"',
+            f"exec {shlex.quote(str(cli))} runner serve",
+        ])
     deferred.parent.mkdir(parents=True, exist_ok=True)
     deferred.write_text("\n".join(lines) + "\n")
     deferred.chmod(0o755)
@@ -459,6 +490,10 @@ def build_plan(ctx, system_spec, agent_ids):
         items.append((section, text, privileged))
 
     agents.plan_items(ctx, agent_ids, add)
+    if sys.platform in DELTA:
+        if not delta_cli():
+            add("install", f"Delta CLI via {DELTA['installer']} {' '.join(DELTA['args'])}")
+        add("config", "delta runner serve (foreground at the end of dotfiles-postsetup)")
     extras = ", Lark/nmem" if agent_ids else ""
     add("config", f"interactive post-login setup (gh, hf{extras}) -> {DEFERRED_AGENT_SETUP} "
                   "(run later via dotfiles-postsetup)")
@@ -566,6 +601,7 @@ def main():
     if agent_ids:
         setup_runtimes(ctx)
         setup_agents(ctx, agent_ids)
+    install_delta(ctx)
     # Always written: the gh and hf logins are not agent extras.
     write_deferred_setup(ctx, agent_ids)
     if system_spec:

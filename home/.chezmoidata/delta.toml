@@ -1,0 +1,6 @@
+# Delta.dev ships the CLI with its app. mise's delta is a Git diff viewer.
+[delta]
+installer = "https://delta.dev/install.sh"
+args = ["--non-interactive"]
+darwin = ["~/Applications/Delta.app/Contents/MacOS/delta", "/Applications/Delta.app/Contents/MacOS/delta"]
+linux = ["~/.local/delta.app/bin/delta"]

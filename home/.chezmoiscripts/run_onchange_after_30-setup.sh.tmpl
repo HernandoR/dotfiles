@@ -7,6 +7,7 @@
 #   components: {{ include (joinPath .chezmoi.workingTree "scripts" "components.py") | sha256sum }}
 #   lark.toml:  {{ include (joinPath .chezmoi.workingTree "home" ".chezmoidata" "lark.toml") | sha256sum }}
 #   mise.toml:  {{ include (joinPath .chezmoi.workingTree "home" ".chezmoidata" "mise.toml") | sha256sum }}
+#   delta:     {{ include ".chezmoidata/delta.toml" | sha256sum }}
 #   selection:  agents={{ .agents }} system={{ .system }}
 set -eu
 # A stale VIRTUAL_ENV in the caller's shell makes `uv run --script` try to use
