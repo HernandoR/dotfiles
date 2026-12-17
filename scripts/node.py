@@ -50,7 +50,7 @@ def load():
 def nvm(ctx, *cmd, capture=False):
     """Run `nvm ...` (a shell function) through bash with nvm.sh sourced."""
     line = f'export NVM_DIR="{NVM_DIR}"; . "{NVM_SH}"; ' + " ".join(cmd)
-    return ctx.run_command(["bash", "-c", line], capture=capture, check=False)
+    return ctx.run_command(["bash", "-c", line], capture_output=capture, check=False)
 
 
 def installed_node_bins():
