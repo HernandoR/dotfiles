@@ -25,7 +25,6 @@ import argparse
 import logging
 import os
 import pathlib
-import shlex
 import shutil
 import tempfile
 import tomllib
@@ -432,13 +431,6 @@ def write_deferred_setup(ctx, agent_ids):
         '  rm -f "${BASH_SOURCE[0]}"',
         "fi",
     ]
-    if cli := delta_cli():
-        # Keep the terminal for sign-in and let the normal cleanup run first.
-        lines.extend([
-            "",
-            'echo "Starting Delta runner (Ctrl+C to stop)"',
-            f"exec {shlex.quote(str(cli))} runner serve",
-        ])
     deferred.parent.mkdir(parents=True, exist_ok=True)
     deferred.write_text("\n".join(lines) + "\n")
     deferred.chmod(0o755)
@@ -490,10 +482,8 @@ def build_plan(ctx, system_spec, agent_ids):
         items.append((section, text, privileged))
 
     agents.plan_items(ctx, agent_ids, add)
-    if sys.platform in DELTA:
-        if not delta_cli():
-            add("install", f"Delta CLI via {DELTA['installer']} {' '.join(DELTA['args'])}")
-        add("config", "delta runner serve (foreground at the end of dotfiles-postsetup)")
+    if sys.platform in DELTA and not delta_cli():
+        add("install", f"Delta CLI via {DELTA['installer']} {' '.join(DELTA['args'])}")
     extras = ", Lark/nmem" if agent_ids else ""
     add("config", f"interactive post-login setup (gh, hf{extras}) -> {DEFERRED_AGENT_SETUP} "
                   "(run later via dotfiles-postsetup)")
