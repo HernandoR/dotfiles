@@ -140,11 +140,37 @@ class Marketplace:
     or a git URL.
     """
 
-    def __init__(self, name, source, agents=("claude",), note=""):
+    # Where `claude plugin marketplace add` clones a marketplace. Its manifest is
+    # the list an ``install_all`` marketplace is expanded from.
+    CLONES = HOME / ".claude" / "plugins" / "marketplaces"
+
+    def __init__(self, name, source, agents=("claude",), note="",
+                 install_all=False, exclude=()):
         self.name = name
         self.source = source
         self.agents = tuple(agents)
         self.note = note
+        # install_all: install every plugin the marketplace lists, as it lists
+        # them on the day of the apply, minus ``exclude`` — and uninstall the
+        # ones it no longer lists. For a marketplace whose owner curates it for
+        # us (the team's own), so this repo need not mirror its plugin list.
+        self.install_all = install_all
+        self.exclude = tuple(exclude)
+
+    @property
+    def manifest(self):
+        return self.CLONES / self.name / ".claude-plugin" / "marketplace.json"
+
+    def listed_plugins(self):
+        """Plugins this ``install_all`` marketplace wants, read from the local
+        clone's manifest; None when there is no readable clone yet."""
+        try:
+            entries = json.loads(self.manifest.read_text())["plugins"]
+            names = [e["name"] for e in entries]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        return [Plugin(n, self.name, agents=self.agents, note="listed by the marketplace")
+                for n in names if n not in self.exclude]
 
 
 class Plugin:
@@ -235,9 +261,11 @@ MARKETPLACES = (
                 agents=ALL_MARKETS,
                 note="Composio tool bridge; a git URL rather than a GitHub shorthand"),
     Marketplace("mewtant-plugins", "troph-team/mewtant-plugins", agents=ALL_MARKETS,
-                note="the team's own plugins (mldatakit / spdl-pipeline / hugging-face-buckets "
-                     "/ feedback). Was installed by hand and existed nowhere in the repo — the "
-                     "same drift ADR-0011 was written to stop, found again on 2026-08-28"),
+                install_all=True,
+                note="the team's own plugins. install_all since 2026-12-18: this table "
+                     "lagged the marketplace twice (four plugins found installed by hand "
+                     "on 2026-08-28; hugging-face-buckets dropped upstream and still "
+                     "declared here on 2026-12-17), so the marketplace is the list"),
     Marketplace("dagster", "dagster-io/skills", agents=ALL_MARKETS,
                 note="Dagster's agent skills. This repo used to install the same source as a "
                      "loose skill package (`npx skills add dagster-io/skills`); it is a plugin "
@@ -262,11 +290,7 @@ PLUGINS = (
     Plugin("astral", "astral-sh", agents=ALL_MARKETS),
     Plugin("worktrunk", "worktrunk", agents=ALL_MARKETS),
     Plugin("composio", "composio", agents=ALL_MARKETS),
-    # The four mewtant-plugins entries, all drift found on 2026-08-28.
-    Plugin("mldatakit", "mewtant-plugins", agents=ALL_MARKETS),
-    Plugin("spdl-pipeline", "mewtant-plugins", agents=ALL_MARKETS),
-    Plugin("hugging-face-buckets", "mewtant-plugins", agents=ALL_MARKETS),
-    Plugin("feedback-mewtant-plugins", "mewtant-plugins", agents=ALL_MARKETS),
+    # mewtant-plugins has no entries: it is install_all (see plugins_for).
     Plugin("dagster", "dagster", agents=ALL_MARKETS,
            note="Dagster's skill plus the bundled Dagster+ MCP server. Replaced the "
                 "deprecated `dagster-expert` package on 2026-10-23; its skill is still "
@@ -325,6 +349,26 @@ SKILL_PACKAGES = (
 # notice, and — because it answers to the same skill name — it shadows the plugin
 # for pi, which reads SHARED_SKILLS natively.
 RETIRED_SKILLS = ("dagster-expert",)
+
+
+def plugins_for(agent_id):
+    """PLUGINS for one agent plus every plugin its ``install_all`` marketplaces
+    list. A marketplace with no clone yet contributes nothing (with a warning):
+    Claude's projection clones it before it asks, so that only happens to a host
+    whose `marketplace add` failed."""
+    wanted = [p for p in PLUGINS if agent_id in p.agents]
+    seen = {p.qualified for p in wanted}
+    for market in MARKETPLACES:
+        if not market.install_all or agent_id not in market.agents:
+            continue
+        listed = market.listed_plugins()
+        if listed is None:
+            logger.warning("%s: no readable manifest at %s; its plugins are skipped",
+                           market.name, market.manifest)
+            continue
+        wanted += [p for p in listed if p.qualified not in seen]
+        seen.update(p.qualified for p in listed)
+    return wanted
 
 # MCP servers. `agents` is the single point ADR-0011 promises: one entry reaches
 # Claude via `claude mcp add` and pi via its native `~/.pi/agent/mcp.json`.
@@ -1506,7 +1550,7 @@ def write_pi_claude_plugins(ctx):
         },
         "plugins": {
             p.qualified: {"enabled": True}
-            for p in PLUGINS if "pi" in p.agents
+            for p in plugins_for("pi")
         },
     }
     if ctx.dry_run:
@@ -1601,7 +1645,7 @@ class Agent:
         return [m for m in MARKETPLACES if self.id in m.agents]
 
     def _plugins(self):
-        return [p for p in PLUGINS if self.id in p.agents]
+        return plugins_for(self.id)
 
     def _mcp_servers(self):
         """Manifest MCP servers this agent wants *and* that we project ourselves
@@ -1674,9 +1718,27 @@ class ClaudeAgent(Agent):
         for market in self._marketplaces():
             ctx.run_command([claude, "plugin", "marketplace", "add", market.source],
                             check=False, stdin_devnull=True)
-        for plugin in self._plugins():
+            if market.install_all:
+                # `add` is a no-op for a known marketplace: refresh the clone so
+                # the list read next is today's.
+                ctx.run_command([claude, "plugin", "marketplace", "update", market.name],
+                                check=False, stdin_devnull=True)
+        self._enable_auto_update(ctx)
+        wanted = self._plugins()
+        for plugin in wanted:
             ctx.run_command([claude, "plugin", "install", plugin.qualified, "--scope", "user"],
                             check=False, stdin_devnull=True)
+        # The other half of install_all: what the marketplace stopped listing (or
+        # what `exclude` names) goes, or Claude reports it "failed to load" on
+        # every start once the marketplace drops it.
+        keep = {p.qualified for p in wanted}
+        for market in self._marketplaces():
+            if not market.install_all or market.listed_plugins() is None:
+                continue
+            for plugin in enabled:
+                if plugin.endswith("@" + market.name) and plugin not in keep:
+                    ctx.run_command([claude, "plugin", "uninstall", plugin, "--scope", "user"],
+                                    check=False, stdin_devnull=True)
         for server in self._mcp_servers():
             # `mcp add` exits 1 for a name it already has: ask first, so the
             # end-of-run failure list only carries real failures.
@@ -1684,6 +1746,35 @@ class ClaudeAgent(Agent):
                                check=False, stdin_devnull=True, probe=True).returncode == 0:
                 continue
             ctx.run_command(self._mcp_add(claude, server), check=False, stdin_devnull=True)
+
+    def _enable_auto_update(self, ctx):
+        """Turn on ``autoUpdate`` for every declared marketplace, so Claude
+        refreshes it and updates its installed plugins at startup.
+
+        It lives in ``extraKnownMarketplaces.<name>`` in user settings, the entry
+        `marketplace add` writes. Add-only like the rest of the seed: an
+        ``autoUpdate: false`` someone set stays. Only entries that already exist
+        are touched — an entry without its ``source`` would be invalid."""
+        if ctx.dry_run:
+            logger.info("[DRY-RUN] would set autoUpdate on %d marketplace(s) in %s",
+                        len(self._marketplaces()), self.SETTINGS)
+            return
+        try:
+            current = json.loads(self.SETTINGS.read_text())
+        except (OSError, ValueError):
+            return
+        known = current.get("extraKnownMarketplaces") if isinstance(current, dict) else None
+        if not isinstance(known, dict):
+            return
+        turned_on = [m.name for m in self._marketplaces()
+                     if isinstance(known.get(m.name), dict)
+                     and "autoUpdate" not in known[m.name]]
+        if not turned_on:
+            return
+        for name in turned_on:
+            known[name]["autoUpdate"] = True
+        self.SETTINGS.write_text(json.dumps(current, indent=2) + "\n")
+        logger.info("autoUpdate on for: %s", ", ".join(turned_on))
 
     @staticmethod
     def _settings_seed():
@@ -1930,7 +2021,7 @@ class PiAgent(Agent):
                       "owns this base file; the machine owns claude-plugins.local.json)".format(
                           PI_CLAUDE_PLUGINS,
                           len([m for m in MARKETPLACES if "pi" in m.agents]),
-                          len([p for p in PLUGINS if "pi" in p.agents])))
+                          len(plugins_for("pi"))))
         add("config", "{} <- {} preference key(s), seeded leaf-by-leaf and never "
                       "overwriting a value pi or the owner already set".format(
                           PI_SETTINGS, len(PI_SETTINGS_SEED)))
@@ -2124,9 +2215,11 @@ def main():
         print("  {:8} {:22} config: {}".format(name, agent.description, agent.config_dir))
     print("\nMarketplaces")
     for market in MARKETPLACES:
-        print("  {:18} {:44} -> {}".format(market.name, market.source, ",".join(market.agents)))
+        print("  {:18} {:44} -> {}{}".format(market.name, market.source, ",".join(market.agents),
+                                             "  (install_all)" if market.install_all else ""))
     print("\nPlugins")
-    for plugin in PLUGINS:
+    for plugin in plugins_for("claude") + [p for p in plugins_for("pi")
+                                            if "claude" not in p.agents]:
         print("  {:36} -> {}".format(plugin.qualified, ",".join(plugin.agents)))
     print("\nSkills packages (npx skills add --global)")
     for pkg in SKILL_PACKAGES:
