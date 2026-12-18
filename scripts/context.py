@@ -2,6 +2,7 @@
 (scripts/setup.py, packages.py, bootstrap.py). This is the ADR-0003 ``ctx``
 passed into every component."""
 
+import atexit
 import logging
 import os
 import pathlib
@@ -66,6 +67,12 @@ class Ctx:
             self.assume_yes = True
         else:
             self.assume_yes = not self.ask
+        # Commands that failed but were allowed to (check=False). Most of the
+        # projection runs that way so one bad step cannot abort the rest — which
+        # also buries each error in hundreds of lines of log. The list is
+        # repeated at exit so nobody has to scroll back to find it.
+        self.failures = []
+        atexit.register(self.report_failures)
         self._extend_path()
 
     @staticmethod
@@ -218,7 +225,7 @@ class Ctx:
         return "sudo " if self._needs_sudo() else ""
 
     def run_command(self, cmd, check=True, shell=False, capture_output=False,
-                    env=None, with_sudo=False, stdin_devnull=False):
+                    env=None, with_sudo=False, stdin_devnull=False, probe=False):
         # with_sudo prepends sudo when the live environment needs it (non-root
         # with a sudo binary) — see _needs_sudo(). Callers pass the bare command
         # + with_sudo=True instead of a literal "sudo", so a root session (incl.
@@ -229,6 +236,10 @@ class Ctx:
         # of blocking the whole bootstrap on a question nobody can see. Use it for
         # anything driven off a list (the ADR-0011 agent projection); steps that
         # legitimately ask keep the inherited stdin.
+        #
+        # probe marks a command whose non-zero exit is an answer, not an error
+        # (`mise which <tool>` for a tool that is not installed): it is neither
+        # logged as a failure nor listed in the end-of-run summary.
         if with_sudo and self._needs_sudo():
             cmd = ["sudo", *cmd] if isinstance(cmd, list) else "sudo " + cmd
         run_env = {**os.environ, **env} if env else None
@@ -238,23 +249,35 @@ class Ctx:
             logger.info("[DRY-RUN] would run: %s", cmd_str)
             return subprocess.CompletedProcess(cmd, 0, b"", b"")
         try:
-            return subprocess.run(
-                cmd, check=check, shell=shell, capture_output=capture_output, env=run_env,
+            res = subprocess.run(
+                cmd, shell=shell, capture_output=capture_output, env=run_env,
                 stdin=subprocess.DEVNULL if stdin_devnull else None,
             )
-        except subprocess.CalledProcessError as e:
-            logger.error("command failed: %s", e)
-            if check:
-                sys.exit(1)
-            return e
         except OSError as e:
             # Binary not found / not executable. Without this, check=False still
             # aborted the whole bootstrap with a traceback, because the failure
             # happens in exec (FileNotFoundError) rather than in the exit status.
             logger.error("could not run %s: %s", cmd_str, e)
+            self.failures.append(f"{cmd_str}  ({e.strerror or e})")
             if check:
                 sys.exit(1)
             return subprocess.CompletedProcess(cmd, 127, b"", b"")
+        if res.returncode == 0 or probe:
+            return res
+        logger.error("command failed (exit %d): %s", res.returncode, cmd_str)
+        self.failures.append(f"{cmd_str}  (exit {res.returncode})")
+        if check:
+            sys.exit(1)
+        return res
+
+    def report_failures(self):
+        """Log every failed command once more, at the end of the run."""
+        if not self.failures:
+            return
+        logger.error("%d command(s) failed in %s:", len(self.failures),
+                     pathlib.Path(sys.argv[0]).name)
+        for failure in self.failures:
+            logger.error("  - %s", failure)
 
     def package_manager(self, manager_id):
         return PackageManager.get(manager_id)

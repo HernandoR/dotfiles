@@ -97,11 +97,19 @@ def append_tool(name, spec, dry_run):
     LIVE.write_text(f"{head}[tools]\n{line}\n{tail}")
 
 
-def run(cmd, dry_run, check=False):
+# Commands that exited non-zero, repeated at the end so the names are not lost
+# in mise's progress output.
+FAILED = []
+
+
+def run(cmd, dry_run, check=False, record=True):
     if dry_run:
         print(f"\033[2m[dry-run]\033[0m {' '.join(cmd)}")
         return 0
-    return subprocess.run(cmd, check=check).returncode
+    rc = subprocess.run(cmd, check=check).returncode
+    if rc != 0 and record:
+        FAILED.append(f"{' '.join(cmd)}  (exit {rc})")
+    return rc
 
 
 def main():
@@ -145,7 +153,7 @@ def main():
             if dep in want and not shutil.which("cargo-binstall" if dep == "cargo-binstall" else "cargo"):
                 run([mise, "install", "-y", dep], dry)
     log("mise install (everything the live config declares)")
-    rc = run([mise, "install", "-y"], dry)
+    rc = run([mise, "install", "-y"], dry, record=False)
     if rc != 0:
         # A failed download (a 404 from raw.githubusercontent.com for a tool's
         # declared skill files has been seen) is usually transient. One retry
@@ -153,7 +161,13 @@ def main():
         warn("some tools failed to install — retrying once")
         rc = run([mise, "install", "-y"], dry)
     if rc != 0:
-        warn("some tools failed to install — see above; re-run `just runtimes`")
+        missing_now = subprocess.run([mise, "ls", "--missing"], capture_output=True,
+                                     text=True).stdout.strip()
+        warn("some tools failed to install; re-run `just runtimes`. Still missing:\n"
+             + (missing_now or "(mise ls --missing listed nothing)"))
+    if FAILED:
+        warn("failed commands:\n" + "\n".join(f"  - {f}" for f in FAILED))
+    if rc != 0:
         sys.exit(rc)
 
 

@@ -88,7 +88,10 @@ def install_native(ctx, key, argv, sudo, pkg):
     if key == "apt" and not getattr(install_native, "_updated", False):
         ctx.run_command(["apt-get", "update", "-qq"], with_sudo=True, check=False)
         install_native._updated = True
-    return ctx.run_command([*argv, name], with_sudo=sudo, check=False).returncode == 0
+    # With a mise fallback behind it, a native failure is not the final word:
+    # the fallback's own failure (or the "not installed" warning) reports it.
+    return ctx.run_command([*argv, name], with_sudo=sudo, check=False,
+                           probe=bool(pkg.get("mise"))).returncode == 0
 
 
 def install_mise(ctx, pkg):

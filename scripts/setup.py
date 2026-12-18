@@ -97,7 +97,8 @@ def set_login_shell(ctx):
     shells = pathlib.Path("/etc/shells")
     if not ctx.dry_run and shells.exists() and zsh_path not in shells.read_text().split():
         ctx.run_command(f'echo "{zsh_path}" | {ctx.sudo}tee -a /etc/shells >/dev/null', shell=True)
-    if ctx.run_command(["chsh", "-s", zsh_path, user], with_sudo=True, check=False).returncode != 0:
+    if ctx.run_command(["chsh", "-s", zsh_path, user], with_sudo=True, check=False,
+                       probe=True).returncode != 0:
         ctx.run_command(["usermod", "-s", zsh_path, user], with_sudo=True, check=False)
 
 

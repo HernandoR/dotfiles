@@ -845,7 +845,8 @@ def _mise_which(ctx, name):
     mise = shutil.which("mise")
     if not mise:
         return None
-    out = ctx.run_command([mise, "which", name], capture_output=True, check=False)
+    out = ctx.run_command([mise, "which", name], capture_output=True, check=False,
+                          probe=True)
     resolved = _stdout(out)
     if resolved and pathlib.Path(resolved).is_file():
         return resolved
@@ -1677,6 +1678,11 @@ class ClaudeAgent(Agent):
             ctx.run_command([claude, "plugin", "install", plugin.qualified, "--scope", "user"],
                             check=False, stdin_devnull=True)
         for server in self._mcp_servers():
+            # `mcp add` exits 1 for a name it already has: ask first, so the
+            # end-of-run failure list only carries real failures.
+            if ctx.run_command([claude, "mcp", "get", server.name], capture_output=True,
+                               check=False, stdin_devnull=True, probe=True).returncode == 0:
+                continue
             ctx.run_command(self._mcp_add(claude, server), check=False, stdin_devnull=True)
 
     @staticmethod
