@@ -6,6 +6,11 @@
 # differ from those defaults live here (`ascii_composer` lives in
 # default.custom.yaml).
 patch:
+  # Start in Chinese and omit the mode toggle from the schema menu.
+  switches/@0: {name: ascii_mode, reset: 0}
+  # Rime Ice 2026.06.30: remove melt_eng, keeping cn_en and radical lookup.
+  schema/dependencies/@0: null
+  engine/translators/@6: null
   # Fuzzy sounds, appended to the upstream rule list rather than replacing it.
   # `speller/algebra/+` extends the list; assigning `speller/algebra:` wholesale
   # would drop upstream's super-abbreviation, v/u conversion and typo-correction

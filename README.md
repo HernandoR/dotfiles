@@ -297,9 +297,11 @@ The scheme's own conventions are relied on rather than patched away: `/` and the
 other half-width punctuation commit straight from `punctuator/half_shape`, `v`
 opens the symbol table (`vfh`, `vsx`, …), `uU` is the radical/character-assembly
 prefix (`uUbaishao` → 的), and `` ` `` is the in-composition auxiliary-code
-filter. CapsLock switches Chinese/English — with macOS ABC disabled it is the
-only way in and out of plain letter input — and `rime_ice.custom.yaml` enables
-the n/l, in/ing and en/eng fuzzy pairs.
+filter. Switch between Squirrel for Chinese and ABC for English in macOS.
+Squirrel starts in Chinese and ignores Caps Lock and Shift as mode switches.
+The scheme keeps mixed Chinese-English phrases and Return to commit raw input,
+disables standalone English suggestions, and enables n/l, in/ing and en/eng
+fuzzy pairs.
 
 ### A persistent `$HOME` path → `home/.chezmoidata/envlinks.toml`
 
