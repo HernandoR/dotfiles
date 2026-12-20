@@ -3,6 +3,7 @@
 format = """
 $os\
 $username\
+$hostname\
 $directory\
 $git_branch\
 $git_status\
@@ -58,6 +59,19 @@ show_always = true
 style_user = "fg:red"
 style_root = "fg:red"
 format = '[ $user]($style)'
+
+[hostname]
+ssh_only = false
+style = "fg:red"
+format = '[@$hostname]($style)'
+
+{{- $host := .chezmoi.hostname | splitList "." | first }}
+{{- $parts := splitList "-" $host }}
+{{- if gt (len $parts) 3 }}
+
+[hostname.aliases]
+"{{ $host }}" = "{{ slice $parts 0 3 | join "-" }}"
+{{- end }}
 
 [directory]
 style = "fg:peach"

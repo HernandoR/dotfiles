@@ -448,7 +448,7 @@ home/
   .chezmoidata/           mise.toml, node.toml, packages.toml, envlinks.toml, rime.toml — inventories
   .chezmoiscripts/        run_before tools/env links; run_onchange mise, node, packages, fonts, setup; final run_after stamp
   .chezmoiexternal.toml   the zsh plugins
-  dot_zshenv/.zprofile/.zshrc.tmpl, private_dot_config/{zsh,git,starship.toml,mise/conf.d,worktrunk,direnv}/,
+  dot_zshenv/.zprofile/.zshrc.tmpl, private_dot_config/{zsh,git,starship.toml.tmpl,mise/conf.d,worktrunk,direnv}/,
   dot_tmux.conf, dot_local/bin/
 scripts/
   bootstrap.py    plan + clearance, chezmoi init/backup/apply
