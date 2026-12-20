@@ -88,6 +88,12 @@ def check_data():
         fail("mise.system_links: must be true or false")
     ok(f"mise.toml: {len(mise.get('tools', {}))} tools (+{len(mise.get('linux_tools', {}))} linux-only)")
 
+    rex = tomllib.loads((DATA / "rex.toml").read_text())["rex"]
+    if not rex["installer"].startswith("https://") or "--user" not in rex["args"]:
+        fail("rex.toml: expected HTTPS installer and user-scoped installation")
+    else:
+        ok("rex.toml: user-scoped installer")
+
     node = tomllib.loads((DATA / "node.toml").read_text())["node"]
     if not node.get("version") or not isinstance(node.get("globals"), list):
         fail("node.toml: needs version and a globals list")

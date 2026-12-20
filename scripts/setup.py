@@ -195,6 +195,20 @@ def setup_agents(ctx, agent_ids):
     agents.provision(ctx, agent_ids, install_codegraph)
 
 
+REX = tomllib.loads((REPO_DIR / "home/.chezmoidata/rex.toml").read_text())["rex"]
+
+
+def install_rex(ctx):
+    """The vendor handles architecture, checksum verification and systemd detection."""
+    if sys.platform != "linux":
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        script = str(pathlib.Path(tmp) / "rex-install.sh")
+        ctx.run_command(["curl", "-fsSL", "--retry", "2", REX["installer"], "-o", script],
+                        stdin_devnull=True)
+        ctx.run_command(["sh", script, *REX["args"]], stdin_devnull=True)
+
+
 DELTA = tomllib.loads((REPO_DIR / "home/.chezmoidata/delta.toml").read_text())["delta"]
 
 
@@ -482,6 +496,9 @@ def build_plan(ctx, system_spec, agent_ids):
     def add(section, text, privileged=False):
         items.append((section, text, privileged))
 
+    if sys.platform == "linux":
+        add("install", f"Rex via {REX['installer']} {' '.join(REX['args'])} "
+            "(personal server at boot with systemd, on first SSH connection otherwise)")
     agents.plan_items(ctx, agent_ids, add)
     if sys.platform in DELTA and not delta_cli():
         add("install", f"Delta CLI via {DELTA['installer']} {' '.join(DELTA['args'])}")
@@ -592,6 +609,7 @@ def main():
     if agent_ids:
         setup_runtimes(ctx)
         setup_agents(ctx, agent_ids)
+    install_rex(ctx)
     install_delta(ctx)
     # Always written: the gh and hf logins are not agent extras.
     write_deferred_setup(ctx, agent_ids)

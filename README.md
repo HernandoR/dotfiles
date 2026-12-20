@@ -303,6 +303,27 @@ The scheme keeps mixed Chinese-English phrases and Return to commit raw input,
 disables standalone English suggestions, and enables n/l, in/ing and en/eng
 fuzzy pairs.
 
+### Rex on Linux
+
+Bootstrap and `just setup` run the [official Rex installer](https://www.superlogical.com/rex/docs/linux/installation)
+with `--user --channel stable` from `home/.chezmoidata/rex.toml`, even with
+`--agents none --system none`. This installs or updates `~/.local/bin/rex`
+for the invoking account. Run setup as the account you use over SSH.
+On macOS the Rex app supplies the CLI.
+
+With systemd running, the installer runs `rex server install` to enable
+the user socket and request lingering where available. Without systemd,
+the first Rex SSH connection normally starts the personal server. You can
+also run `~/.local/bin/rex server start` and check `rex server status`.
+SSH agent forwarding remains manual.
+
+For root dev-pods without systemd, run bootstrap as root after each rebuild.
+The user install lands in `/root/.local/bin/rex`. Rex checks that location
+on first SSH connection even when the non-interactive PATH omits it.
+To check from the Mac without starting a server, run
+`ssh root@HOST '/root/.local/bin/rex --autostart=false server status'`.
+The server and its live sessions do not survive pod replacement.
+
 ### Shared agent instructions
 
 Edit only `~/.agents/AGENTS.md` on the persistent volume. Each apply repairs

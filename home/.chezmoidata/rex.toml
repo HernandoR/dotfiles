@@ -1,0 +1,5 @@
+# Superlogical Rex has no mise registry entry. The user installer also
+# provisions the personal server on systemd hosts.
+[rex]
+installer = "https://pkgs.superlogical.com/rex/install.sh"
+args = ["--user", "--channel", "stable"]
