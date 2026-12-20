@@ -49,10 +49,7 @@
 [credential "https://github.com"]
 	helper = !gh auth git-credential
 
-# SSH commit signing is available when explicitly enabled per command or repo,
-# working with plain ~/.ssh/id_* key files and, as a fallback, an external
-# agent (1Password et al. via SSH_AUTH_SOCK). The two helpers are
-# ~/.local/bin/git-ssh-signing-key and ~/.local/bin/git-ssh-sign (chezmoi-managed).
+# Opt-in signing with the pinned public key and an SSH agent.
 [gpg]
 	format = ssh
 [gpg "ssh"]

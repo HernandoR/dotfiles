@@ -324,6 +324,11 @@ To check from the Mac without starting a server, run
 `ssh root@HOST '/root/.local/bin/rex --autostart=false server status'`.
 The server and its live sessions do not survive pod replacement.
 
+### SSH and Git signing
+
+See [1Password SSH and opt-in Git signing](docs/ssh-agent.md) for Rex
+session forwarding, server compatibility and migration checks.
+
 ### Shared agent instructions
 
 Edit only `~/.agents/AGENTS.md` on the persistent volume. Each apply repairs
