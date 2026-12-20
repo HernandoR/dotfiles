@@ -15,6 +15,8 @@ version = "lts/*"
 # version). pnpm first: PNPM_HOME (~/.exports) is where pnpm's OWN globals go.
 globals = [
   "pnpm",
+  # Cloudflare's official CLI; Node packages belong to nvm, not mise.
+  "cf",
   # Lark CLI — configured and logged in by post-login setup (lark.toml);
   # the package is kept installed so `lark-cli` is on PATH.
   "@larksuite/cli",
