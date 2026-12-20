@@ -15,7 +15,8 @@ Claude leaves (``env.CLAUDE_CODE_SHELL``, ``env.CLAUDE_ENV_FILE``; ADR-0011
 update log 2026-10-20):
 
 - **① instruction — single-sourced.** ``~/.agents/AGENTS.md`` is the only
-  instruction source. DSH loads it as its workspace instructions;
+  instruction source. env_links.py links ~/AGENTS.md and ~/.codex/AGENTS.md to it.
+  DSH loads it as its workspace instructions;
   ``~/.pi/agent/AGENTS.md`` symlinks to it; ``~/.claude/CLAUDE.md`` is a thin
   shell that imports it because Claude only discovers ``AGENTS.md`` when no
   ``CLAUDE.md`` exists. Standing rule: nothing cross-agent may be written into
@@ -120,7 +121,8 @@ SHARED_INSTRUCTIONS_SEED = """\
 The single instruction source for every coding agent on this machine (ADR-0011
 plane ①). DSH reads it directly as its workspace instructions; Claude Code reads
 it through the `@~/.agents/AGENTS.md` import at the top of `~/.claude/CLAUDE.md`;
-pi symlinks it to `~/.pi/agent/AGENTS.md`.
+pi symlinks it to `~/.pi/agent/AGENTS.md`. The home and Codex entry points
+(`~/AGENTS.md` and `~/.codex/AGENTS.md`) link here too.
 
 Anything that applies to more than one agent belongs **here**. Claude-only rules
 go in the `~/.claude/CLAUDE.md` shell — nothing else does.

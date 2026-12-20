@@ -24,6 +24,14 @@
 [envlinks.entries.".agents"]
 kind = "dir"
 mode = "755"
+preserve_dir = true
+
+# Owner-written instructions. Keep Codex's other state machine-local.
+[envlinks.links."AGENTS.md"]
+home_target = ".agents/AGENTS.md"
+
+[envlinks.links.".codex/AGENTS.md"]
+home_target = ".agents/AGENTS.md"
 
 # Claude Code: ONE whole-dir link so config and state travel together and
 # /model + /config persistence keeps working.

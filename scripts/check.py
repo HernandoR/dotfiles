@@ -71,7 +71,11 @@ def check_data():
         if e.get("target", "").startswith("/"):
             fail(f"envlinks.{name}: target must be relative to the state root")
     for name, l in env.get("links", {}).items():
-        if not l.get("target", "").startswith("/"):
+        if "home_target" in l:
+            target = pathlib.Path(l["home_target"])
+            if "target" in l or target.is_absolute() or not target.parts or ".." in target.parts:
+                fail(f"envlinks.links.{name}: expected one target under HOME")
+        elif not l.get("target", "").startswith("/"):
             fail(f"envlinks.links.{name}: target must be absolute")
     ok(f"envlinks.toml: {len(env.get('entries', {}))} entries, {len(env.get('links', {}))} plain links")
 
@@ -245,6 +249,51 @@ def check_render():
             (ok if res.returncode == 0 else fail)(f"[{env_name}] run_ scripts render" + ("" if res.returncode == 0 else f": {res.stderr.strip()}"))
 
 
+def check_instruction_links():
+    with tempfile.TemporaryDirectory() as tmp:
+        home = pathlib.Path(tmp)
+        state = home / "state"
+        source = home / ".agents/AGENTS.md"
+        entry = home / "AGENTS.md"
+        codex = home / ".codex/AGENTS.md"
+
+        def apply(*args):
+            subprocess.run([sys.executable, str(SCRIPTS / "env_links.py"),
+                            "--state-root", str(state), "--env", "default", *args],
+                           env={**os.environ, "HOME": tmp}, check=True, stdout=subprocess.DEVNULL)
+
+        apply("--dry-run")
+        if list(home.iterdir()):
+            fail("instruction dry run wrote files")
+        source.parent.mkdir()
+        source.write_text("owner rules")
+        apply()
+        if (os.readlink(entry) != ".agents/AGENTS.md" or
+                os.readlink(codex) != "../.agents/AGENTS.md" or
+                entry.read_text() != "owner rules" or not codex.samefile(source)):
+            fail("shared instruction migration")
+        before = codex.lstat()
+        apply()
+        if before != codex.lstat():
+            fail("instruction link changed on repeat apply")
+        entry.unlink()
+        codex.unlink()
+        codex.symlink_to("missing")
+        apply()
+        if not entry.samefile(source) or not codex.samefile(source):
+            fail("missing or stale instruction links")
+        codex.unlink()
+        codex.write_text("local rules")
+        apply()
+        if codex.read_text() != "local rules" or source.read_text() != "owner rules":
+            fail("instruction conflict lost content")
+        source.unlink()
+        apply()
+        if not entry.read_text().strip():
+            fail("missing instruction seed")
+        ok("shared instruction links, migration, repair and conflict handling")
+
+
 def main():
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(__doc__.strip())
@@ -252,6 +301,7 @@ def main():
     check_data()
     check_scripts()
     check_bootstrap_contract()
+    check_instruction_links()
     check_render()
     print()
     if failures:

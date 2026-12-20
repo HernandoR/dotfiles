@@ -253,9 +253,30 @@ def run(state_root, env, dry_run, plan_only):
     backups = []
     for name, e in live.items():
         place_link(r, name, target_of(root, name, e), backups)
+    # Setup can be disabled or unchanged. Seed only after migrating a real
+    # ~/.agents directory, using the same initial text as agent provisioning.
+    if ".agents" in live:
+        source = root / ".agents/AGENTS.md"
+        if not source.exists() and not source.is_symlink():
+            def seed_instructions():
+                from agents import SHARED_INSTRUCTIONS_SEED
+                with source.open("x") as f:
+                    f.write(SHARED_INSTRUCTIONS_SEED)
+            r.plan("config", f"seed {source}")
+            r.do(f"seed {source}", seed_instructions)
     for name, spec in links.items():
-        if applies(spec, env):
-            place_link(r, name, pathlib.Path(spec["target"]), backups)
+        if not applies(spec, env):
+            continue
+        if "home_target" in spec:
+            link = HOME / name
+            if link.exists() and not link.is_symlink():
+                warn(f"keeping existing {link} — merge manually into ~/{spec['home_target']}")
+                continue
+            # A symlinked parent (e.g. ~/.codex) changes where '..' points.
+            target = pathlib.Path(os.path.relpath(HOME.resolve() / spec["home_target"], link.parent.resolve()))
+        else:
+            target = pathlib.Path(spec["target"])
+        place_link(r, name, target, backups)
     return r
 
 

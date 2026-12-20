@@ -303,6 +303,15 @@ The scheme keeps mixed Chinese-English phrases and Return to commit raw input,
 disables standalone English suggestions, and enables n/l, in/ing and en/eng
 fuzzy pairs.
 
+### Shared agent instructions
+
+Edit only `~/.agents/AGENTS.md` on the persistent volume. Each apply repairs
+`~/AGENTS.md` and `~/.codex/AGENTS.md` as relative links, even with agent setup
+disabled. A real file at either entry stays in place. Merge its rules into
+the shared source and move the original aside before the next apply.
+DSH reads the source directly, Claude imports it and pi keeps its own link.
+Codex settings and the contents of personal instructions stay outside Git.
+
 ### A persistent `$HOME` path → `home/.chezmoidata/envlinks.toml`
 
 ```toml
