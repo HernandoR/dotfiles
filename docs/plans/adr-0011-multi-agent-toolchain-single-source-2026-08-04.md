@@ -567,3 +567,12 @@ the one genuine Tier A addition is the agentmemory service unit.
   `codex mcp` to register the hosted endpoint by environment variable reference.
   This keeps credentials out of the shared pi manifest and leaves the Codex
   installer, plugins and remaining machine-local settings unmanaged.
+
+- **2026-12-21 — Codex plugin scope and archive policy.** Supersedes the
+  MCP-only setup above. Reuse the shared plugin manifest for existing Codex
+  installations. Enable Astral and Composio globally. Cache Worktrunk and
+  shared agent-skillset plugins disabled so trusted repos can opt in via
+  `.codex/config.toml`. Keep the remote Nowledge MCP override and install
+  the official plugin. Pin only the reviewed Stop and SessionEnd archive
+  hooks. Revisit those pins when the package changes. Historical sync is
+  a separate one-time operation. Do not request automatic distillation.

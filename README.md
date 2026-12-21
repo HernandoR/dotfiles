@@ -374,11 +374,30 @@ describe: what the agents *have* is a reviewed table there, what each agent *is*
 stays in its own config, which lives on the state root through the env links.
 **DSH** (DeepSeek Harness) is the owner's harness and reads the shared
 `~/.agents` instruction and skills roots directly, so it needs no projection.
-Codex installation and plugin management remain outside this manifest.
-With agents enabled, setup registers only Nowledge Mem for an existing Codex
-(CLI on PATH or bundled with ChatGPT on macOS). It uses the environment variable
-`NMEM_API_KEY` at runtime. Set `NMEM_API_URL` to override the API base or
-`NMEM_OPT_OUT=1` to remove the registration. Post-login setup retries this step.
+
+**Codex** stays machine-local. With agents enabled, `scripts/codex_plugins.py`
+uses an existing CLI on PATH or the one bundled with ChatGPT on macOS.
+Astral and Composio are enabled globally. Worktrunk and the shared
+agent-skillset plugins are installed disabled. Opt in per trusted repository
+with entries like these in its `.codex/config.toml`:
+
+```toml
+[plugins."worktrunk@worktrunk"]
+enabled = true
+
+[plugins."implement@agent-skillset"]
+enabled = true
+```
+
+With `NMEM_API_KEY` available, setup installs the official Nowledge Mem plugin
+and points its MCP server at the remote API using an environment reference.
+`NMEM_API_URL` overrides the API base. `NMEM_OPT_OUT=1` disables the plugin
+and removes the override. Post-login setup retries the memory step.
+Only the reviewed Stop and SessionEnd capture hooks receive trust pins.
+After a plugin change, review capture in `/hooks`. Setup never backfills history
+or requests automatic distillation. To preview a one-off backfill, run
+`nmem threads sync --from codex --all-projects`. Add `--apply` to import.
+
 `setup.py` projects the manifest whenever it changes; the steps that need a
 human (the gh and hf logins, and with agents the core Lark skills
 (`home/.chezmoidata/lark.toml`), its app config and OAuth login, and nmem) are

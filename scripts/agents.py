@@ -50,9 +50,9 @@ about is still left alone.
 
 The roster is **Claude Code + pi**, both provisioned here, with **DSH** as the
 owner's harness: DSH reads the shared instruction and skills roots directly, so
-it needs no entry. **Codex was dropped on 2026-10-23** (ADR-0011 update log) —
-its plugin projection was a third, silently drifting copy of the same manifest
-and the owner no longer uses it. The third slot changed occupant twice before
+it needs no entry. Existing Codex installations consume a subset of these
+markets through scripts/codex_plugins.py (ADR-0011 update log).
+The third slot changed occupant twice before
 that, and those reasons still explain the manifest's shape:
 
 - **pi replaced omp in the third slot (2026-08-28; ADR-0012), for
