@@ -51,6 +51,7 @@ DEFERRED_AGENT_SETUP = pathlib.Path.home() / ".local/share/dotfiles/post-login-s
 # per-account, so it comes from $NMEM_API_KEY in ~/.exports.local (seeded by
 # home/.chezmoidata/envlinks.toml) and NOTHING is written when it is absent. That is
 # why nmem is here and not in agents.MCP_SERVERS: the manifest must stay committable.
+CODEX_NMEM = REPO_DIR / "scripts/codex-nmem.sh"
 NMEM_DEFAULT_URL = "https://mem.lzhen.fun:9443"
 
 # Lark CLI wiring: brand, language and the user-token scope allowlist. The app ID
@@ -441,6 +442,13 @@ def write_deferred_setup(ctx, agent_ids):
         "fi",
         'unset _nmem_url',
         "",
+        "# Retry Codex independently of Claude when the key arrived after bootstrap.",
+        "if ! (",
+        CODEX_NMEM.read_text().rstrip(),
+        ") </dev/null; then",
+        '  _pending+=("nmem: Codex MCP registration failed")',
+        "fi",
+        "",
         "fi",
         'unset _dotfiles_agents',
         "",
@@ -506,6 +514,8 @@ def build_plan(ctx, system_spec, agent_ids):
         add("install", f"Rex via {REX['installer']} {' '.join(REX['args'])} "
             "(personal server at boot with systemd, on first SSH connection otherwise)")
     agents.plan_items(ctx, agent_ids, add)
+    if agent_ids:
+        add("config", "Nowledge Mem MCP for an existing Codex (NMEM_API_KEY / NMEM_OPT_OUT)")
     if sys.platform in DELTA and not delta_cli():
         add("install", f"Delta CLI via {DELTA['installer']} {' '.join(DELTA['args'])}")
     extras = ", Lark/nmem" if agent_ids else ""
@@ -615,6 +625,7 @@ def main():
     if agent_ids:
         setup_runtimes(ctx)
         setup_agents(ctx, agent_ids)
+        ctx.run_command(["bash", str(CODEX_NMEM)], check=False, stdin_devnull=True)
     install_rex(ctx)
     install_delta(ctx)
     # Always written: the gh and hf logins are not agent extras.

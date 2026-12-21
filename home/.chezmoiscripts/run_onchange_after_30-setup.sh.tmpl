@@ -4,6 +4,7 @@
 # when the manifest, the setup code or the selection changes:
 #   agents.py:  {{ include (joinPath .chezmoi.workingTree "scripts" "agents.py") | sha256sum }}
 #   setup.py:   {{ include (joinPath .chezmoi.workingTree "scripts" "setup.py") | sha256sum }}
+#   codex-nmem.sh:   {{ include (joinPath .chezmoi.workingTree "scripts" "codex-nmem.sh") | sha256sum }}
 #   components: {{ include (joinPath .chezmoi.workingTree "scripts" "components.py") | sha256sum }}
 #   lark.toml:  {{ include (joinPath .chezmoi.workingTree "home" ".chezmoidata" "lark.toml") | sha256sum }}
 #   mise.toml:  {{ include (joinPath .chezmoi.workingTree "home" ".chezmoidata" "mise.toml") | sha256sum }}

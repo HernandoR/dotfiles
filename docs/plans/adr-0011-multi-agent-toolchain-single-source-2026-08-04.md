@@ -561,3 +561,9 @@ the one genuine Tier A addition is the agentmemory service unit.
   CLI, `~/.codex` and its plugin cache — is a one-time action rather than
   something apply can do: the projection is add-only, and an env-link entry that
   disappears from the inventory leaves its `$HOME` link in place.
+
+- **2026-12-21 — Restore only Nowledge Mem for an existing Codex.**
+  With agent provisioning enabled, setup and the deferred login script use
+  `codex mcp` to register the hosted endpoint by environment variable reference.
+  This keeps credentials out of the shared pi manifest and leaves the Codex
+  installer, plugins and remaining machine-local settings unmanaged.

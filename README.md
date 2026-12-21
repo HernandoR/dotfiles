@@ -374,7 +374,11 @@ describe: what the agents *have* is a reviewed table there, what each agent *is*
 stays in its own config, which lives on the state root through the env links.
 **DSH** (DeepSeek Harness) is the owner's harness and reads the shared
 `~/.agents` instruction and skills roots directly, so it needs no projection.
-Codex was dropped on 2026-10-23 (ADR-0011 update log).
+Codex installation and plugin management remain outside this manifest.
+With agents enabled, setup registers only Nowledge Mem for an existing Codex
+(CLI on PATH or bundled with ChatGPT on macOS). It uses the environment variable
+`NMEM_API_KEY` at runtime. Set `NMEM_API_URL` to override the API base or
+`NMEM_OPT_OUT=1` to remove the registration. Post-login setup retries this step.
 `setup.py` projects the manifest whenever it changes; the steps that need a
 human (the gh and hf logins, and with agents the core Lark skills
 (`home/.chezmoidata/lark.toml`), its app config and OAuth login, and nmem) are
