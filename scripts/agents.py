@@ -128,6 +128,11 @@ Anything that applies to more than one agent belongs **here**. Claude-only rules
 go in the `~/.claude/CLAUDE.md` shell — nothing else does.
 
 <!-- your cross-agent rules below -->
+
+## Memory
+
+Search prior context only when relevant to the task. When saving a memory,
+avoid duplicates and omit secrets, tokens and private messages.
 """
 
 # --- ② the capability manifest ----------------------------------------------

@@ -30,6 +30,10 @@ CAPTURE = {
 }
 
 
+# Hook indices belong to the reviewed 0.1.79 bundle. Leave Bridge alone.
+CONTEXT = ("session_start:0:0", "subagent_start:0:0", "user_prompt_submit:0:0")
+
+
 def configure(flags, capture=False):
     """Change only selected leaves. Keep the user's other settings and comments."""
     original = CONFIG.read_text()
@@ -37,8 +41,12 @@ def configure(flags, capture=False):
     for name, enabled in flags.items():
         doc["plugins"][name]["enabled"] = enabled
     if capture:
+        states = doc["hooks"]["state"]
+        for suffix in CONTEXT:
+            states[f"{NMEM}:hooks/hooks.json:{suffix}"]["enabled"] = False
         for suffix, digest in CAPTURE.items():
-            state = doc["hooks"]["state"][f"{NMEM}:hooks/hooks.json:{suffix}"]
+            state = states[f"{NMEM}:hooks/hooks.json:{suffix}"]
+            state["enabled"] = True
             state["trusted_hash"] = digest
             state["trusted_content_hash"] = CONTENT
     updated = tomlkit.dumps(doc)
@@ -53,6 +61,24 @@ def configure(flags, capture=False):
         tmp.replace(CONFIG.resolve())
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def seed_openviking():
+    """Seed Codex tuning only for an installed plugin. Keep credentials separate."""
+    if not any((CACHE / "openviking/openviking-memory").glob("*/.codex-plugin/plugin.json")):
+        return
+    path = Path.home() / ".openviking/ov.conf"
+    if path.exists() or path.is_symlink():
+        return
+    settings = {
+        "autoCapture": True, "autoRecall": False, "noAutoInject": True,
+        "skillCatalog": False, "resumeArchiveInject": False,
+        "sessionHistoryPointer": False, "usageView": "off",
+    }
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with path.open("x") as stream:
+        json.dump({"codex": settings}, stream, indent=2)
+        stream.write("\n")
 
 
 def main():
@@ -104,6 +130,7 @@ def main():
 
     if args.nmem_only:
         return
+    seed_openviking()
     for market in agents.MARKETPLACES:
         if market.name not in {"astral-sh", "composio", "agent-skillset", "worktrunk"}:
             continue

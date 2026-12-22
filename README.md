@@ -393,7 +393,14 @@ With `NMEM_API_KEY` available, setup installs the official Nowledge Mem plugin
 and points its MCP server at the remote API using an environment reference.
 `NMEM_API_URL` overrides the API base. `NMEM_OPT_OUT=1` disables the plugin
 and removes the override. Post-login setup retries the memory step.
-Only the reviewed Stop and SessionEnd capture hooks receive trust pins.
+Memory retrieval is on demand. The shared AGENTS.md seed leaves the provider
+choice open. Existing instruction files remain user-owned. For Nowledge Mem
+0.1.79, setup disables startup, subagent and prompt context injection while
+leaving Bridge settings alone. Only the reviewed Stop and SessionEnd capture
+hooks receive trust pins. For an installed OpenViking plugin, setup seeds
+Codex capture without recall or session injection only if ~/.openviking/ov.conf
+is absent. Existing settings and credentials stay local. Hindsight stays
+project-scoped through each repository's capture hooks and read-only MCP.
 After a plugin change, review capture in `/hooks`. Setup never backfills history
 or requests automatic distillation. To preview a one-off backfill, run
 `nmem threads sync --from codex --all-projects`. Add `--apply` to import.
