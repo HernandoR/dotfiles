@@ -389,7 +389,7 @@ enabled = true
 enabled = true
 ```
 
-OpenViking handles automatic archives and on-demand retrieval for installed
+OpenViking handles automatic archives and prompt-based recall for installed
 Codex, Claude Code and pi clients. Set only `OPENVIKING_API_KEY` with a regular
 user key in `~/.exports.local`, or in `~/.jc_env.sh` on the two Mewtant pods.
 Keep the secret file private (0600). Reopen the shell and run `dotfiles-postsetup`.
@@ -398,7 +398,7 @@ The job controller may regenerate `~/.jc_env.sh` when recreating a pod.
 `~/.exports` sets `OPENVIKING_URL` to `https://ov.lzhen.site` by default and
 `https://ov.lzhen.fun:9443` on Mewtant, including its service pod. The CLI
 requires `~/.openviking/ovcli.conf`. Setup writes variable references there
-and leaves other settings intact. Keep server-side memory extraction disabled.
+and leaves other settings intact. Memory extraction is configured on the server.
 
 Setup checks account access before enabling the plugins. It disables automatic
 recall, profile injection and context takeover, preserves session exclusions,

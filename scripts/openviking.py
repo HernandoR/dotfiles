@@ -1,4 +1,4 @@
-"""Configure archive-only OpenViking clients without importing transcripts."""
+"""Configure OpenViking capture and recall for clients without importing transcripts."""
 import argparse
 import json
 import os
@@ -13,7 +13,7 @@ REV = "4c89d9c462d660531f32dc5347deac2610918111"
 SOURCE = "https://docs.openviking.ai/dl/plugins/memory-plugins.git"
 BUNDLE = STATE / ("plugins-" + REV[:7])
 PLUGIN = "openviking-memory@openviking"
-POLICY = dict(autoCapture=True, autoRecall=False, noAutoInject=True, skillCatalog=False,
+POLICY = dict(autoCapture=True, autoRecall=True, noAutoInject=True, skillCatalog=False,
               resumeArchiveInject=False, sessionHistoryPointer=False, usageView="off",
               takeoverEnabled=False)
 
@@ -46,7 +46,7 @@ def update(path, edit):
         tmp.unlink(missing_ok=True)
 
 
-def archive_only(data):
+def configure_hooks(data):
     for host in ("codex", "claude_code", "pi"):
         data.setdefault(host, {}).update(POLICY)
 
@@ -71,7 +71,7 @@ def provision():
         update(STATE / "ovcli.settings.conf", lambda d: d.update(language="zh-CN"))
     if not json.loads(run("ov", "session", "list", "-o", "json"))["ok"]:
         raise RuntimeError("OpenViking account check failed")
-    update(STATE / "ov.conf", archive_only)
+    update(STATE / "ov.conf", configure_hooks)
     if not (shutil.which("claude") or shutil.which("pi")):
         return True
     # The upstream HTTP repository cannot serve the shallow clone Claude requests.
