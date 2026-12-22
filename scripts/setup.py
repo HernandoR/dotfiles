@@ -46,18 +46,11 @@ logger = logging.getLogger("dotfiles")
 REPO_DIR = pathlib.Path(__file__).resolve().parent.parent
 DEFERRED_AGENT_SETUP = pathlib.Path.home() / ".local/share/dotfiles/post-login-setup.sh"
 
-# nmem (https://nowledge.co) — the hosted memory service that replaced the local
-# `@modelcontextprotocol/server-memory` knowledge graph on 2026-09-17 (see the
-# scripts/agents.py docstring). Only the URL is repo-knowledge; the bearer token is
-# per-account, so it comes from $NMEM_API_KEY in ~/.exports.local (seeded by
-# home/.chezmoidata/envlinks.toml) and NOTHING is written when it is absent. That is
-# why nmem is here and not in agents.MCP_SERVERS: the manifest must stay committable.
 CODEX_PLUGINS = REPO_DIR / "scripts/codex_plugins.py"
-NMEM_DEFAULT_URL = "https://mem.lzhen.fun:9443"
 
 # Lark CLI wiring: brand, language and the user-token scope allowlist. The app ID
 # and secret are per-organisation and this repo is public, so they come from
-# $LARK_APP_ID / $LARK_APP_SECRET in ~/.exports.local, like nmem's token.
+# $LARK_APP_ID / $LARK_APP_SECRET in ~/.exports.local.
 LARK_DATA = REPO_DIR / "home" / ".chezmoidata" / "lark.toml"
 
 
@@ -245,7 +238,7 @@ def write_deferred_setup(ctx, agent_ids):
     under the state root (gh's hosts.yml and huggingface_hub's token files are
     env links in envlinks.toml) instead of through a GH_TOKEN / HF_TOKEN export.
     Those logins are written on every machine; the agent extras (the Lark CLI
-    and nmem) only when agents are provisioned."""
+    and OpenViking) only when agents are provisioned."""
     deferred = DEFERRED_AGENT_SETUP
     if ctx.dry_run:
         logger.info("[DRY-RUN] would write %s", deferred)
@@ -274,7 +267,7 @@ def write_deferred_setup(ctx, agent_ids):
     lines = [
         "#!/usr/bin/env bash",
         "# Interactive post-login setup (written by scripts/setup.py): the gh and hf",
-        "# logins, plus — when agents are provisioned — the Lark CLI and nmem. Run it",
+        "# logins, plus — when agents are provisioned — the Lark CLI and OpenViking. Run it",
         "# via the `dotfiles-postsetup` shell function (needs a TTY); it self-removes",
         "# on success. The Lark CLI needs npx (node from nvm).",
         "#",
@@ -334,7 +327,7 @@ def write_deferred_setup(ctx, agent_ids):
         '  _pending+=("hf: login incomplete")',
         "fi",
         "",
-        "# The agent extras below (the Lark CLI and nmem) only run when agents were",
+        "# The agent extras below (the Lark CLI and OpenViking) only run when agents were",
         "# provisioned; scripts/setup.py bakes that decision in as this flag.",
         f"_dotfiles_agents={'1' if agent_ids else '0'}",
         'if [ "$_dotfiles_agents" = 1 ]; then',
@@ -392,60 +385,9 @@ def write_deferred_setup(ctx, agent_ids):
         "fi",
         "unset _lark_scopes _lark_ready _lark_extra",
         "",
-        "# --- nmem (hosted memory; replaces the retired local `memory` MCP server) ---",
-        "# Token-gated on purpose: with no $NMEM_API_KEY there is nothing to authenticate",
-        "# with, so this writes NO config at all and only says where to put one. Set it in",
-        "# ~/.exports.local (NMEM_API_URL overrides the default endpoint on a machine that needs to).",
-        f'_nmem_url="${{NMEM_API_URL:-{NMEM_DEFAULT_URL}}}"',
-        # _pending records a run that left nmem not-working (no token, or a
-        # header that silently didn't land, or claude mcp add itself failing) so
-        # post-login-setup.sh survives for a retry instead of self-removing at the
-        # bottom of this script. NMEM_OPT_OUT is checked first and unconditionally,
-        # so it is the one escape hatch out of every one of those branches.
-        'if [ -n "${NMEM_OPT_OUT:-}" ]; then',
-        # Also undoes a prior run that registered nowledge-mem before failing
-        # (header didn't land, or another opt-out came after an earlier success) —
-        # without this, opting out leaves that broken entry registered forever.
-        '  command -v claude >/dev/null 2>&1 && claude mcp remove nowledge-mem --scope user >/dev/null 2>&1',
-        '  echo "nmem: NMEM_OPT_OUT is set — nowledge-mem left unregistered and not asking again."',
-        'elif [ -z "${NMEM_API_KEY:-}" ]; then',
-        '  echo "nmem: NMEM_API_KEY is not set — leaving the nowledge-mem MCP server unconfigured."',
-        '  echo "nmem: set NMEM_API_KEY in ~/.exports.local (export NMEM_API_KEY=nmem_...), and"',
-        '  echo "nmem: NMEM_API_URL there too if ${_nmem_url} is not the right endpoint."',
-        '  echo "nmem: then open a new shell and re-run: dotfiles-postsetup"',
-        '  echo "nmem: on a machine that will never use nmem, export NMEM_OPT_OUT=1 to silence this for good"',
-        '  _pending+=("nmem: missing NMEM_API_KEY (or set NMEM_OPT_OUT=1)")',
-        "elif command -v claude >/dev/null 2>&1; then",
-        '  claude mcp remove nowledge-mem --scope user >/dev/null 2>&1 || true',
-        '  if claude mcp add --transport http --scope user nowledge-mem "${_nmem_url}/mcp" \\',
-        '    --header "Authorization: Bearer ${NMEM_API_KEY}" \\',
-        '    --header "X-NMEM-API-Key: ${NMEM_API_KEY}" \\',
-        '    --header "APP: Claude Code" \\',
-        '    --header "X-Nmem-Tool-Set: external-agent" \\',
-        '    --header "X-Nowledge-Tool-Schema-Profile: slim" >/dev/null; then',
-        # claude mcp add has shipped versions that silently drop --header while
-        # still exiting 0 (anthropics/claude-code#17069); this read-back turns
-        # that into a visible warning instead of a 401 the next time a tool runs.
-        '    if claude mcp get nowledge-mem 2>/dev/null | grep -q "Authorization:"; then',
-        '      echo "nmem: nowledge-mem -> ${_nmem_url}/mcp"',
-        "    else",
-        '      echo "nmem: claude mcp add reported success but the Authorization header did not land"',
-        '      echo "nmem: (claude $(claude --version 2>/dev/null)); check with: claude mcp get nowledge-mem,"',
-        '      echo "nmem: or export NMEM_OPT_OUT=1 to stop retrying on this machine"',
-        '      _pending+=("nmem: Authorization header missing after MCP registration")',
-        "    fi",
-        "  else",
-        '    echo "nmem: claude mcp add failed; export NMEM_OPT_OUT=1 to stop retrying on this machine"',
-        '    _pending+=("nmem: claude mcp add failed")',
-        "  fi",
-        "else",
-        '  echo "nmem: claude CLI not on PATH; skipping nowledge-mem MCP"',
-        "fi",
-        'unset _nmem_url',
-        "",
-        "# Retry Codex independently of Claude when the key arrived after bootstrap.",
-        f"if ! uv run --script {shlex.quote(str(CODEX_PLUGINS))} --nmem-only </dev/null; then",
-        '  _pending+=("nmem: Codex plugin setup failed")',
+        "# Retry memory setup after machine-local credentials are configured.",
+        f"if ! uv run --script {shlex.quote(str(CODEX_PLUGINS))} --memory-only </dev/null; then",
+        '  _pending+=("OpenViking: check ~/.openviking/ovcli.conf and plugin setup")',
         "fi",
         "",
         "fi",
@@ -463,7 +405,7 @@ def write_deferred_setup(ctx, agent_ids):
     deferred.write_text("\n".join(lines) + "\n")
     deferred.chmod(0o755)
     logger.info("interactive post-login setup (gh, hf%s) written -> %s (run: dotfiles-postsetup)",
-                ", Lark/nmem" if agent_ids else "", deferred)
+                ", Lark/OpenViking" if agent_ids else "", deferred)
 
 
 def run_system(ctx, spec):
@@ -514,10 +456,10 @@ def build_plan(ctx, system_spec, agent_ids):
             "(personal server at boot with systemd, on first SSH connection otherwise)")
     agents.plan_items(ctx, agent_ids, add)
     if agent_ids:
-        add("config", "Existing Codex: Nowledge Mem capture, Astral + Composio, repo-selectable plugins")
+        add("config", "OpenViking archive for installed agents. Existing Codex with Astral + Composio, repo-selectable plugins")
     if sys.platform in DELTA and not delta_cli():
         add("install", f"Delta CLI via {DELTA['installer']} {' '.join(DELTA['args'])}")
-    extras = ", Lark/nmem" if agent_ids else ""
+    extras = ", Lark/OpenViking" if agent_ids else ""
     add("config", f"interactive post-login setup (gh, hf{extras}) -> {DEFERRED_AGENT_SETUP} "
                   "(run later via dotfiles-postsetup)")
 

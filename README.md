@@ -223,7 +223,7 @@ and never touched again by the repo:
 
 | File | Sourced | For |
 | --- | --- | --- |
-| `~/.exports.local` | every zsh, at the end of `~/.exports` | environment variables and secrets (`NMEM_API_KEY`) — they override the repo's |
+| `~/.exports.local` | every zsh, at the end of `~/.exports` | environment variables and secrets — they override the repo's |
 | `~/.path.local` | every zsh, at the end of `~/.path` | PATH additions — they land in front of the repo's dirs |
 | `~/.proxy` | interactive zsh, just before `~/.extra` | proxy on/off |
 | `~/.extra` | interactive zsh, last | anything that has to beat an alias, function or PATH entry |
@@ -389,25 +389,22 @@ enabled = true
 enabled = true
 ```
 
-With `NMEM_API_KEY` available, setup installs the official Nowledge Mem plugin
-and points its MCP server at the remote API using an environment reference.
-`NMEM_API_URL` overrides the API base. `NMEM_OPT_OUT=1` disables the plugin
-and removes the override. Post-login setup retries the memory step.
-Memory retrieval is on demand. The shared AGENTS.md seed leaves the provider
-choice open. Existing instruction files remain user-owned. For Nowledge Mem
-0.1.79, setup disables startup, subagent and prompt context injection while
-leaving Bridge settings alone. Only the reviewed Stop and SessionEnd capture
-hooks receive trust pins. For an installed OpenViking plugin, setup seeds
-Codex capture without recall or session injection only if ~/.openviking/ov.conf
-is absent. Existing settings and credentials stay local. Hindsight stays
-project-scoped through each repository's capture hooks and read-only MCP.
-After a plugin change, review capture in `/hooks`. Setup never backfills history
-or requests automatic distillation. To preview a one-off backfill, run
-`nmem threads sync --from codex --all-projects`. Add `--apply` to import.
+OpenViking handles automatic archives and on-demand retrieval for installed
+Codex, Claude Code and pi clients. Place a regular user credential (`url` and
+`api_key`) in `~/.openviking/ovcli.conf` with mode 0600, then run
+`dotfiles-postsetup`. Use the self-hosted archive-only account, with memory
+extraction disabled on the server. Never place an admin key in client config.
+The default endpoint is `https://ov.lzhen.site`. Mewtant hosts use the
+authenticated direct endpoint `https://ov.lzhen.fun:9443`.
+
+Setup checks account access before enabling the plugins. It disables automatic
+recall, profile injection and context takeover, preserves session exclusions,
+retires the Nowledge Mem integrations and detaches pi-memory. No historical
+conversations are imported or deleted. Review new Codex hooks in `/hooks`.
 
 `setup.py` projects the manifest whenever it changes; the steps that need a
 human (the gh and hf logins, and with agents the core Lark skills
-(`home/.chezmoidata/lark.toml`), its app config and OAuth login, and nmem) are
+(`home/.chezmoidata/lark.toml`), its app config and OAuth login, and OpenViking) are
 written to `~/.local/share/dotfiles/post-login-setup.sh` — run
 `dotfiles-postsetup` once.
 

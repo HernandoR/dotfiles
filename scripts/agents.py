@@ -72,12 +72,8 @@ Memory is no longer a plane this manifest owns (2026-09-17). The local
 with no lock, and Claude's own auto-memory duplicated it a third time. Both are
 off: the server is in ``RETIRED_MCP_SERVERS`` (so the files this repo writes whole
 drop it), and Claude's auto-memory is disabled by ``CLAUDE_CODE_DISABLE_AUTO_MEMORY``
-(``home/dot_exports.tmpl``). The replacement is **nmem**
-(`https://mem.lzhen.fun:9443`), a hosted service, and it is NOT declared here: it
-needs a per-account bearer token, which is machine-local by definition. It is wired
-by the deferred post-login setup in ``scripts/setup.py`` from ``NMEM_API_KEY`` in
-``~/.exports.local``, and when that token is absent nothing is written and the script says
-so. The existing store file is left on disk untouched; only the declaration goes.
+(``home/dot_exports.tmpl``). OpenViking is configured by scripts/openviking.py
+with per-machine credentials. The retired stores are left on disk.
 """
 
 import json
@@ -388,8 +384,7 @@ MCP_SERVERS = (
     ),
     # `memory` (@modelcontextprotocol/server-memory over ~/.agents/memory/memory.jsonl)
     # was declared here until 2026-09-17 and is now in RETIRED_MCP_SERVERS. Its
-    # replacement, nmem, is a hosted service behind a per-account bearer token, so it
-    # cannot live in the repo at all — scripts/setup.py wires it from ~/.exports.local.
+    # replacement is provisioned by scripts/openviking.py.
     #
     # The two observability servers are in-cluster Kubernetes services: they resolve
     # only from a devpod, so on any other machine they show as failed to connect.
@@ -453,13 +448,6 @@ PI_PACKAGES = (
                    "@tintinweb/ and @gotgenes/ are different package names. All three also "
                    "collide on tool names, so exactly one may be installed. Its `subagents.*` "
                    "keys in pi's settings.json are where omp's modelRoles land"),
-    PiPackage("npm:pi-memory",
-              note="pi's LOCAL memory layer (markdown+JSON under ~/.pi/agent/memory). "
-                   "'Local' means one agent, not one machine — ~/.pi is an env link too. "
-                   "There is no shared layer beside it any more — the `memory` MCP server "
-                   "was retired on 2026-09-17 (see the module docstring) and its hosted "
-                   "replacement, nmem, is wired by scripts/setup.py, not from here. Leave "
-                   "its optional qmd index off: it is the package's only egress path"),
     PiPackage("npm:pi-claude-marketplace",
               note="the skills/plugins bridge to Claude. Does NOT read "
                    "~/.claude/plugins/cache — it is an independent marketplace client that "

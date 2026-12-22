@@ -15,6 +15,7 @@ version = "lts/*"
 # version). pnpm first: PNPM_HOME (~/.exports) is where pnpm's OWN globals go.
 globals = [
   "pnpm",
+  "@openviking/cli@0.5.7",
   # Cloudflare's official CLI; Node packages belong to nvm, not mise.
   "cf",
   # Lark CLI — configured and logged in by post-login setup (lark.toml);
