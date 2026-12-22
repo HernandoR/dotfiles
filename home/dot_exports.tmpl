@@ -100,6 +100,12 @@ fi
 # --- Node via nvm (home/.chezmoidata/node.toml); ~/.path puts its bin on PATH --
 export NVM_DIR="$HOME/.nvm"
 
+# OpenViking. The service pod uses the default dotfiles profile without FSx.
+{{ if or (eq .env "mewtant") (eq .chezmoi.hostname "mewtant-service") (hasPrefix "hernando-service-pod-" .chezmoi.hostname) -}}
+export OPENVIKING_URL="https://ov.lzhen.fun:9443"
+{{ else -}}
+export OPENVIKING_URL="https://ov.lzhen.site"
+{{ end }}
 # --- the machine-local hatch (created by scripts/env_links.py) -----------------
 # Sourced last, so a variable set here beats one set above.
 [ -r "$HOME/.exports.local" ] && . "$HOME/.exports.local"

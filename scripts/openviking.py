@@ -1,5 +1,7 @@
 """Configure archive-only OpenViking clients without importing transcripts."""
+import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -50,10 +52,21 @@ def archive_only(data):
 
 
 def provision():
-    client = read(STATE / "ovcli.conf")
-    if not (client.get("url") and client.get("api_key")):
-        print("OpenViking pending. Configure ~/.openviking/ovcli.conf with url and a user api_key.")
+    url = os.environ.get("OPENVIKING_URL")
+    key = os.environ.get("OPENVIKING_API_KEY")
+    if not (url and key):
+        print("OpenViking pending. Set OPENVIKING_API_KEY and reload your login shell.")
         return False
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    # The CLI requires a config file and expands environment references itself.
+    path = STATE / "ovcli.conf"
+    refs = {"url": "${OPENVIKING_URL}", "api_key": "${OPENVIKING_API_KEY}"}
+    client = read(path)
+    if any(client.get(k) not in (None, "", refs[k], value)
+           for k, value in (("url", url), ("api_key", key))):
+        print("OpenViking pending. Resolve conflicting credentials in ovcli.conf.")
+        return False
+    update(path, lambda data: data.update(refs))
     if not (STATE / "ovcli.settings.conf").exists():
         update(STATE / "ovcli.settings.conf", lambda d: d.update(language="zh-CN"))
     if not json.loads(run("ov", "session", "list", "-o", "json"))["ok"]:
@@ -99,4 +112,5 @@ def provision():
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     raise SystemExit(0 if provision() else 1)

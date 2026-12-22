@@ -387,7 +387,7 @@ def write_deferred_setup(ctx, agent_ids):
         "",
         "# Retry memory setup after machine-local credentials are configured.",
         f"if ! uv run --script {shlex.quote(str(CODEX_PLUGINS))} --memory-only </dev/null; then",
-        '  _pending+=("OpenViking: check ~/.openviking/ovcli.conf and plugin setup")',
+        '  _pending+=("OpenViking: check OPENVIKING_API_KEY, OPENVIKING_URL and plugin setup")',
         "fi",
         "",
         "fi",

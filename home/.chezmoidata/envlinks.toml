@@ -100,7 +100,7 @@ seed = """
 #   export SOME_API_TOKEN="…"
 #   export MANPAGER="less -R"
 
-# OpenViking uses a dedicated user credential in ~/.openviking/ovcli.conf.
+# OpenViking reads OPENVIKING_API_KEY here, or from ~/.jc_env.sh on Mewtant.
 
 # --- gh / hf (no token here) --------------------------------------------------
 # Do NOT export GH_TOKEN, GITHUB_TOKEN or HF_TOKEN here. `gh auth login` and
@@ -236,7 +236,7 @@ kind = "dir"
 mode = "700"
 preserve_dir = true
 
-# Per-host user key, plugin state and capture cursors. Preserve the directory.
+# OpenViking client settings, plugin state and capture cursors.
 [envlinks.entries.".openviking"]
 kind = "dir"
 mode = "700"
