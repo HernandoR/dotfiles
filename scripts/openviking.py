@@ -11,7 +11,6 @@ REV = "4c89d9c462d660531f32dc5347deac2610918111"
 SOURCE = "https://docs.openviking.ai/dl/plugins/memory-plugins.git"
 BUNDLE = STATE / ("plugins-" + REV[:7])
 PLUGIN = "openviking-memory@openviking"
-LEGACY = "nowledge-mem@nowledge-community"
 POLICY = dict(autoCapture=True, autoRecall=False, noAutoInject=True, skillCatalog=False,
               resumeArchiveInject=False, sessionHistoryPointer=False, usageView="off",
               takeoverEnabled=False)
@@ -50,13 +49,6 @@ def archive_only(data):
         data.setdefault(host, {}).update(POLICY)
 
 
-def retire_claude(data):
-    data.get("env", {}).pop("NMEM_API_KEY", None)
-    if LEGACY in data.get("enabledPlugins", {}):
-        data["enabledPlugins"][LEGACY] = False
-    data.get("mcpServers", {}).pop("nowledge-mem", None)
-
-
 def provision():
     client = read(STATE / "ovcli.conf")
     if not (client.get("url") and client.get("api_key")):
@@ -87,8 +79,6 @@ def provision():
         settings = HOME / ".claude/settings.json"
         if not read(settings).get("enabledPlugins", {}).get(PLUGIN):
             run("claude", "plugin", "enable", PLUGIN, "--scope", "user")
-        update(settings, retire_claude)
-        update(HOME / ".claude.json", retire_claude)
     if shutil.which("pi"):
         extension = BUNDLE / "pi-coding-agent-extension"
         if not (extension / "node_modules/@modelcontextprotocol/client").is_dir():

@@ -23,20 +23,12 @@ CACHE = HOME / "plugins/cache"
 BUNDLED = Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex")
 
 
-def configure(flags, memory=False):
+def configure(flags):
     """Keep unrelated plugins, settings and comments."""
     original = CONFIG.read_text()
     doc = tomlkit.parse(original)
     for name, enabled in flags.items():
         doc["plugins"][name]["enabled"] = enabled
-    if memory:
-        if openviking.LEGACY in doc["plugins"]:
-            doc["plugins"][openviking.LEGACY]["enabled"] = False
-        doc.get("mcp_servers", {}).pop("nowledge-mem", None)
-        states = doc.get("hooks", {}).get("state", {})
-        for key in list(states):
-            if key.startswith(openviking.LEGACY + ":"):
-                del states[key]
     updated = tomlkit.dumps(doc)
     if updated == original:
         return
@@ -83,7 +75,6 @@ def main():
 
     if ready:
         install(openviking.PLUGIN, openviking.SOURCE, True)
-        configure({}, memory=True)
     if args.memory_only:
         return
     for market in agents.MARKETPLACES:

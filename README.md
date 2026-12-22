@@ -399,8 +399,8 @@ authenticated direct endpoint `https://ov.lzhen.fun:9443`.
 
 Setup checks account access before enabling the plugins. It disables automatic
 recall, profile injection and context takeover, preserves session exclusions,
-retires the Nowledge Mem integrations and detaches pi-memory. No historical
-conversations are imported or deleted. Review new Codex hooks in `/hooks`.
+and detaches pi-memory. Setup leaves historical conversations untouched.
+Review new Codex hooks in `/hooks`.
 
 `setup.py` projects the manifest whenever it changes; the steps that need a
 human (the gh and hf logins, and with agents the core Lark skills
