@@ -406,8 +406,8 @@ and detaches pi-memory. Setup leaves historical conversations untouched.
 Review new Codex hooks in `/hooks`.
 
 `setup.py` projects the manifest whenever it changes; the steps that need a
-human (the gh and hf logins, and with agents the core Lark skills
-(`home/.chezmoidata/lark.toml`), its app config and OAuth login, and OpenViking) are
+human (the gh and hf logins, and with agents the Lark CLI's app config and
+OAuth login, and OpenViking) are
 written to `~/.local/share/dotfiles/post-login-setup.sh` — run
 `dotfiles-postsetup` once.
 

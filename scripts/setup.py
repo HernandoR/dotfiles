@@ -245,25 +245,6 @@ def write_deferred_setup(ctx, agent_ids):
         return
     lark = _lark_settings()
     lark_scopes = " ".join(lark["scopes"])
-    lark_skills_source = lark.get("skills_source", "")
-    lark_skills = lark.get("skills", [])
-    lark_skills_block = (
-        [
-            "# --- Lark CLI core skills (home/.chezmoidata/lark.toml) --------------------",
-            "# Installs only the curated core skills into ~/.agents/skills via `skills`",
-            "# instead of `@larksuite/cli install` (which prompts and drops all ~28 skills).",
-            'if [ -n "${LARK_OPT_OUT:-}" ]; then',
-            '  echo "lark: LARK_OPT_OUT is set — skipping Lark skills install."',
-            "elif command -v npx >/dev/null 2>&1; then",
-            f'  npx -y skills add "{lark_skills_source}" -g -y --skill {" ".join(lark_skills)} || true',
-            "else",
-            '  echo "npx missing (nvm node?); skipping Lark skills install"',
-            "fi",
-            "",
-        ]
-        if lark_skills
-        else []
-    )
     lines = [
         "#!/usr/bin/env bash",
         "# Interactive post-login setup (written by scripts/setup.py): the gh and hf",
@@ -332,7 +313,6 @@ def write_deferred_setup(ctx, agent_ids):
         f"_dotfiles_agents={'1' if agent_ids else '0'}",
         'if [ "$_dotfiles_agents" = 1 ]; then',
         "",
-        *lark_skills_block,
         "# --- Lark CLI app + user login (home/.chezmoidata/lark.toml) ------------------",
         "# The app ID/secret come from ~/.exports.local; the login asks only for the",
         "# scope allowlist — a bare `lark-cli auth login` would grant every domain.",

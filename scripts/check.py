@@ -125,8 +125,6 @@ def check_data():
 
     lark = tomllib.loads((DATA / "lark.toml").read_text()).get("lark", {})
     scopes = lark.get("scopes", [])
-    skills = lark.get("skills", [])
-    skills_source = lark.get("skills_source", "")
     if not (lark.get("brand") and lark.get("lang") and scopes):
         fail("lark.toml: needs brand, lang and a scopes list")
     if len(set(scopes)) != len(scopes):
@@ -134,11 +132,7 @@ def check_data():
     bad = [s for s in scopes if not re.fullmatch(r"[\w.]+(:[\w.]+)*", s)]
     if bad:
         fail(f"lark.toml: malformed scopes: {', '.join(bad)}")
-    if skills and not skills_source:
-        fail("lark.toml: skills set without skills_source")
-    if len(set(skills)) != len(skills):
-        fail("lark.toml: duplicate skills")
-    ok(f"lark.toml: {len(scopes)} allowed user scopes, {len(skills)} core skills")
+    ok(f"lark.toml: {len(scopes)} allowed user scopes")
 
 
 def check_scripts():
