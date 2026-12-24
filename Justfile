@@ -99,3 +99,7 @@ bootstrap *ARGS:
 # Edit a managed file in the source tree (chezmoi resolves the source path).
 edit TARGET:
     chezmoi --source '{{ repo }}' edit '{{ TARGET }}'
+
+# Reapply agent preferences on a running Orca server.
+orca-agents:
+    uv run --script scripts/orca_agents.py

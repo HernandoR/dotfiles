@@ -1,0 +1,58 @@
+[orca.preferences]
+agentDefaultSurface = "chat"
+disabledTuiAgents = [
+  "claude",
+  "claude-agent-teams",
+  "openclaude",
+  "grok",
+  "copilot",
+  "opencode2",
+  "opencode",
+  "mimo-code",
+  "minimax-code",
+  "ante",
+  "trae",
+  "muse",
+  "reasonix",
+  "qoder",
+  "qoder-cn",
+  "zcode",
+  "prime-agent",
+  "aider",
+  "goose",
+  "amp",
+  "kilo",
+  "kiro",
+  "crush",
+  "aug",
+  "autohand",
+  "cline",
+  "codebuff",
+  "freebuff",
+  "command-code",
+  "continue",
+  "cursor",
+  "droid",
+  "kimi",
+  "mistral-vibe",
+  "qwen-code",
+  "rovo",
+  "hermes",
+  "devin",
+  "openclaw",
+  "codebuddy",
+  "jcode"
+]
+
+[orca.server]
+envs = ["mewtant"]
+hosts = ["tokyo-hernando-macmini"]
+port = 6768
+version = "1.4.321"
+base_url = "https://github.com/stablyai/orca/releases/download"
+
+[orca.server.sha256]
+linux-x64 = "30dbda8eb694e44c50c9f0aa35fee280097a63dab0bce7bb2808c3d7087b7a6c"
+linux-arm64 = "4ba22bb2345ddbd34d69f380dbfb12a177b6fc6cc1c55606dbe010e4000a6b2b"
+darwin-arm64 = "36cb1d971e07e4f458792bf3aaa522451ca94916a5b53c6f1adb2cf7d976feb3"
+darwin-x64 = "aacaafdadf969cc67611f68bf7a0b967660f61935fc2e88f33659d4f7f40ecce"

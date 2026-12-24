@@ -22,3 +22,8 @@ globals = [
   # the package is kept installed so `lark-cli` is on PATH.
   "@larksuite/cli",
 ]
+
+# Optional server CLIs. Keep existing installations, including desktop bundles.
+[orca.npm]
+dsh = "@deepseek-ai/dsh"
+pi = "@earendil-works/pi-coding-agent"

@@ -375,6 +375,37 @@ stays in its own config, which lives on the state root through the env links.
 **DSH** (DeepSeek Harness) is the owner's harness and reads the shared
 `~/.agents` instruction and skills roots directly, so it needs no projection.
 
+**Orca Server** runs on the environments and hostnames in
+`home/.chezmoidata/orca.toml` (mewtant and tokyo-hernando-macmini).
+Each `just apply`, including the apply inside bootstrap, reuses a running
+server or starts the deployed bundle. For a clean install it verifies a
+pinned upstream release and binds only to 127.0.0.1:6768. No pairing offer
+is printed. A new client still needs pairing. This hook runs on apply,
+independently of the Claude/Pi setup selection. It installs no login service.
+
+Once ready, the hook runs the same script as `just orca-agents`. Missing
+CLIs come from `[orca.mise]` and `[orca.npm]`. Codex, Pi, Antigravity and
+DSH share visibility and Chat mode. Choose the default separately in each
+server. The hook leaves credentials and permissions alone.
+
+Each server needs its own private stateRoot. Only `~/.orca-remote` and
+`~/orca` are linked. Keep `~/.orca` on local disk for SQLite WAL and sockets.
+Every apply installs or checks a five-minute timer and takes one backup.
+Tokyo uses a user LaunchAgent (`local.dotfiles.orca-backup`) while logged
+in. The mewtant pod runs one detached timer under a lock. After a pod
+rebuild bootstrap starts it again. Re-run apply if that process exits.
+Neither timer starts Orca or provisions agents during a scheduled backup.
+
+SQLite online backups and integrity checks run on local disk. Only closed
+copies go to the private stateRoot. The newest three completed backups
+are `.orca.snapshot`, `.orca.snapshot.previous` and `.orca.snapshot.older`.
+A missing or empty local profile is restored from the newest valid copy
+before startup. Backups include pairing data and are consistent per database.
+Changes after the last successful backup can be lost. Inspect
+`~/.local/state/dotfiles/orca-backup/last-success` (Unix time) and
+`errors.log` for health. Keep initial directory backups until migration
+has been verified.
+
 **Codex** stays machine-local. With agents enabled, `scripts/codex_plugins.py`
 uses an existing CLI on PATH or the one bundled with ChatGPT on macOS.
 Astral and Composio are enabled globally. Worktrunk and the shared

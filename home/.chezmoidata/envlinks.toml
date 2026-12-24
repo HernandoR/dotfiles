@@ -285,3 +285,13 @@ envs = ["mewtant"]
 [envlinks.links.".local/bin/jcc"]
 target = "/fsx/hernando/local/bin/jcc"
 envs = ["mewtant"]
+
+# Server-only links placed by orca_server.py. Keep ~/.orca local for WAL.
+# Deployment files include the machine identity. Workspaces live under ~/orca.
+[envlinks.orca.".orca-remote"]
+kind = "dir"
+mode = "700"
+
+[envlinks.orca.orca]
+kind = "dir"
+mode = "700"

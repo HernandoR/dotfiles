@@ -328,6 +328,11 @@ def main(argv=None):
             f"existing $HOME paths chezmoi will overwrite -> copied to {backup_dir}/ first "
             f"(exact list decided by `chezmoi status` at run time; candidates: {', '.join(existing)})"
         )
+    plan.install(
+        "On hosts selected by orca.toml, persist Orca directories (back up real paths), "
+        "deploy or reuse the loopback server, configure agents and schedule local SQLite "
+        "backups every 5 minutes (3 copies on the state volume)"
+    )
     plan.extend(script_plan_rows("env_links.py"))
     plan.extend(script_plan_rows("runtimes.py"))
     plan.extend(script_plan_rows("node.py"))

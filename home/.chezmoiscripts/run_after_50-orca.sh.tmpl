@@ -1,0 +1,11 @@
+#!/bin/sh
+# Run on every apply, including bootstrap. Desktop-only hosts do nothing.
+set -eu
+{{ if or (has .env .orca.server.envs) (has .chezmoi.hostname .orca.server.hosts) -}}
+unset VIRTUAL_ENV
+export PATH="$HOME/.local/bin:$HOME/.local/share/dotfiles/shims:$HOME/.local/share/mise/shims:$PATH"
+# Reload the newly installed nvm and mise paths on a first bootstrap.
+exec zsh -c 'exec uv run --script "$@"' orca "{{ .chezmoi.workingTree }}/scripts/orca_server.py" --state-root {{ .stateRoot | quote }}
+{{ else -}}
+:
+{{ end -}}

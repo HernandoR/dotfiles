@@ -85,3 +85,8 @@ bottom = "latest"
 # daemon from this repo, so the client would be dead weight there.
 [mise.linux_tools]
 docker-cli = "latest"
+
+# Orca server hook and just orca-agents install missing CLIs only.
+[orca.mise]
+agy = "latest"
+codex = "latest"
