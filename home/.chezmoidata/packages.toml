@@ -116,3 +116,11 @@ dnf = ""
 mise = ""
 cask = true
 probe_darwin = ["/Library/Input Methods/Squirrel.app"]
+
+# Restore the Lark URL handler when both Lark and Feishu are registered.
+[[packages]]
+name = "duti"
+only = "darwin"
+brew = "duti"
+apt = ""
+dnf = ""

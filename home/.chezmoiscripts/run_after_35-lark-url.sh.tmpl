@@ -1,0 +1,27 @@
+#!/bin/sh
+{{ if eq .chezmoi.os "darwin" -}}
+# Both clients claim lark://. Check every apply in case an update changed it.
+set -eu
+target=$(osascript -l JavaScript <<'JXA'
+ObjC.import("AppKit")
+function run() {
+    const workspace = $.NSWorkspace.sharedWorkspace
+    const id = "com.larksuite.macos.lark"
+    const lark = workspace.URLForApplicationWithBundleIdentifier(id)
+    if (lark.isNil()) return ""
+    const current = workspace.URLForApplicationToOpenURL($.NSURL.URLWithString("lark://"))
+    return lark.isEqual(current) ? "" : id
+}
+JXA
+)
+[ -n "$target" ] || exit 0
+. "{{ .chezmoi.workingTree }}/scripts/uv-bootstrap.sh"
+ensure_brew_path
+if ! command -v duti >/dev/null 2>&1; then
+    echo "lark: duti missing, skipping URL binding. Run just packages and reapply." >&2
+    exit 0
+fi
+exec duti -s "$target" lark
+{{ else -}}
+exit 0
+{{ end -}}
