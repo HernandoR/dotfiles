@@ -1,0 +1,10 @@
+#!/bin/sh
+# Restore before env links and agent setup. Install after setup, before Orca.
+set -eu
+{{ if and (eq .env "mewtant") (eq .chezmoi.os "linux") (eq .stateRoot "/fsx/hernando/dotfile_home_link_src") -}}
+unset VIRTUAL_ENV
+export PATH="$HOME/.local/bin:$HOME/.local/share/dotfiles/shims:$PATH"
+exec uv run --script "{{ .chezmoi.workingTree }}/scripts/pod_backup.py" --state-root {{ .stateRoot | quote }} --install
+{{ else -}}
+:
+{{ end -}}
