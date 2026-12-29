@@ -82,6 +82,7 @@ import os
 import pathlib
 import shutil
 import sys
+import tempfile
 
 from managers import Script  # noqa: E402
 
@@ -269,9 +270,6 @@ MARKETPLACES = (
                      "lagged the marketplace twice (four plugins found installed by hand "
                      "on 2026-08-28; hugging-face-buckets dropped upstream and still "
                      "declared here on 2026-12-17), so the marketplace is the list"),
-    Marketplace("dagster", "dagster-io/skills", agents=ALL_MARKETS,
-                note="Dagster's agent skills (see RETIRED_SKILLS for the loose copy it "
-                     "replaced)"),
     Marketplace("diagram-design", "cathrynlavery/diagram-design", agents=ALL_MARKETS,
                 note="diagram design skill, from its author's own marketplace"),
 )
@@ -295,12 +293,6 @@ PLUGINS = (
     Plugin("composio", "composio", agents=ALL_MARKETS),
     Plugin("diagram-design", "diagram-design", agents=ALL_MARKETS),
     # mewtant-plugins has no entries: it is install_all (see plugins_for).
-    Plugin("dagster", "dagster", agents=ALL_MARKETS,
-           note="Dagster's skill plus the bundled Dagster+ MCP server. Replaced the "
-                "deprecated `dagster-expert` package on 2026-10-23; its skill is still "
-                "invoked as `dagster-expert`, which is exactly why the loose copy has to "
-                "go — two providers leave the deprecated one selectable. pi's marketplace "
-                "bridge needs pi-mcp-adapter for the MCP half, so pi gets the skill only"),
     # `pyright-lsp@claude-plugins-official` is enabled on the machine and is NOT
     # here on purpose: its marketplace is a Claude *builtin*, absent from
     # extraKnownMarketplaces, so there is nothing for the pi projection to add it
@@ -308,14 +300,8 @@ PLUGINS = (
 )
 
 # --- retired loose skills ----------------------------------------------------
-# This repo no longer installs anything through the skills CLI (`npx skills`,
-# skills.sh): every capability comes from a plugin marketplace above. The loose
-# copies it installed stay in SHARED_SKILLS on machines that already applied it,
-# where they shadow a plugin's skill of the same name for pi, so they are removed
-# on apply. `dagster-expert` retired on 2026-10-23 (the `dagster` plugin carries
-# it); `diagram-design` moved to its own plugin and the Lark skills were dropped
-# on 2026-12-23.
-RETIRED_SKILLS = ("dagster-expert", "diagram-design") + tuple(
+# Retire old loose copies that would shadow marketplace skills.
+RETIRED_SKILLS = ("diagram-design",) + tuple(
     "lark-" + name for name in (
         "approval",
         "apps",
@@ -393,19 +379,6 @@ MCP_SERVERS = (
         url="http://grafana-mcp.victoria-metrics.svc.cluster.local:8000/mcp",
         note="Grafana / VictoriaMetrics; in-cluster only (the bare :8000 root is a 404)",
     ),
-    # The `dagster` plugin's bundled MCP server is Dagster+ (hosted) only. The
-    # self-hosted instance gets the community dagster-mcp over its GraphQL API,
-    # pinned so a new release is a reviewed change, and read-only (runs, run
-    # status, logs, failure summaries; no launch/terminate/reload).
-    McpServer(
-        "hp-dagster", agents=("claude", "pi"),
-        command="uvx", args=["dagster-mcp==0.12.3"],
-        env={
-            "DAGSTER_URL": "http://dagster-dagster-webserver.dagster.svc.cluster.local",
-            "DAGSTER_READ_ONLY": "true",
-        },
-        note="self-hosted Dagster runs/logs via GraphQL; read-only; in-cluster only",
-    ),
 )
 
 # Servers this repo used to declare and no longer does. Projection is otherwise
@@ -415,7 +388,8 @@ MCP_SERVERS = (
 # ~/.agents/mcp.json on 2026-08-28 pointing at a port nothing serves. A name here
 # is removed only from files this repo writes, and only when the manifest no longer
 # declares it; servers the manifest never knew about are still left alone.
-RETIRED_MCP_SERVERS = ("agentmemory", "memory")
+DAGSTER_SERVERS = ("hp-dagster", "dagster-plus")
+RETIRED_MCP_SERVERS = ("agentmemory", "memory") + DAGSTER_SERVERS
 
 # --- pi's extension set ------------------------------------------------------
 # pi still leaves sub-agents, memory, plan mode, permission prompts and background
@@ -2034,6 +2008,106 @@ class PiAgent(Agent):
 # --- orchestration -----------------------------------------------------------
 
 
+# Keep only the reviewed development skills. The marketplace plugin also starts
+# Dagster+ MCP. To upgrade, review plugins/dagster/skills and bump this commit.
+DAGSTER_REV = "d42e0aedd1e6fea0b008436a2cbcf097296e52db"
+DAGSTER_SKILLS = ("dagster-expert", "dagster-community-components", "migrating-airflow-to-dagster")
+
+
+def _dagster_skills(ctx, ids):
+    root = AGENTS_DIR / "dagster-skills" / DAGSTER_REV
+    if ctx.dry_run:
+        logger.info("[DRY-RUN] would install Dagster skills only at %s", root)
+        return
+    if not root.exists():
+        # Existing hosts can migrate offline. Never modify or link into a vendor
+        # cache, which can disappear or change underneath active sessions.
+        clone = Marketplace.CLONES / "dagster"
+        source = "https://github.com/dagster-io/skills.git"
+        if (clone / ".git").exists() and ctx.run_command(
+            ["git", "-C", str(clone), "cat-file", "-e", DAGSTER_REV],
+            check=False, probe=True, capture_output=True, stdin_devnull=True,
+        ).returncode == 0:
+            source = str(clone)
+        root.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+            git = ["git", "-C", tmp]
+            ctx.run_command(git + ["init", "-q"], stdin_devnull=True)
+            ctx.run_command(git + ["fetch", "-q", "--depth=1", source, DAGSTER_REV],
+                            env={"GIT_TERMINAL_PROMPT": "0"}, stdin_devnull=True)
+            ctx.run_command(git + ["checkout", DAGSTER_REV, "--", "plugins/dagster/skills", "LICENSE"],
+                            stdin_devnull=True)
+            skills = pathlib.Path(tmp) / "plugins/dagster/skills"
+            (pathlib.Path(tmp) / "LICENSE").rename(skills / "LICENSE")
+            skills.rename(root)
+    for name in DAGSTER_SKILLS:
+        if not (root / name / "SKILL.md").is_file():
+            raise FileNotFoundError(root / name / "SKILL.md")
+        _link(ctx, SHARED_SKILLS / name, root / name)
+        if "claude" in ids:
+            _link(ctx, HOME / ".claude/skills" / name, SHARED_SKILLS / name)
+
+
+def _retire_dagster_entries(path):
+    """Prune user registrations only. Leave project scopes, history and caches alone."""
+    filename = path.name
+    path = path.resolve()
+    if not path.is_file():
+        return
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    plugin = "dagster@dagster"
+    if filename == "installed_plugins.json":
+        plugins = data.get("plugins", {})
+        if plugin in plugins:
+            keep = [row for row in plugins[plugin] if row.get("scope") != "user"]
+            if keep:
+                plugins[plugin] = keep
+            else:
+                del plugins[plugin]
+    elif filename == "known_marketplaces.json":
+        if data.get("dagster", {}).get("source", {}).get("repo") == "dagster-io/skills":
+            del data["dagster"]
+    elif filename in (".claude.json", "mcp.json"):
+        for name in DAGSTER_SERVERS:
+            data.get("mcpServers", {}).pop(name, None)
+    elif filename == "settings.json":
+        data.get("enabledPlugins", {}).pop(plugin, None)
+        data.get("extraKnownMarketplaces", {}).pop("dagster", None)
+    else:
+        data.get("plugins", {}).pop(plugin, None)
+        markets = data.get("marketplaces", {})
+        market = markets.get("dagster", {})
+        if market.get("scope", "user") == "user":
+            market.get("plugins", {}).pop("dagster", None)
+            if not market.get("plugins"):
+                markets.pop("dagster", None)
+    if data == json.loads(raw):
+        return
+    # Keep the env-link and permissions. Refuse to overwrite a concurrent edit.
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        new = pathlib.Path(tmp) / path.name
+        new.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        shutil.copymode(path, new)
+        if path.read_bytes() != raw:
+            raise RuntimeError(f"{path} changed during Dagster cleanup")
+        new.replace(path)
+
+
+def reconcile_dagster(ctx, ids):
+    _dagster_skills(ctx, ids)
+    if ctx.dry_run:
+        return
+    if "claude" in ids:
+        for file in (".claude.json", ".claude/settings.json", ".claude/plugins/installed_plugins.json",
+                     ".claude/plugins/known_marketplaces.json"):
+            _retire_dagster_entries(HOME / file)
+    if "pi" in ids:
+        for file in (SHARED_MCP, PI_CLAUDE_PLUGINS, PI_AGENT_DIR / "claude-plugins.local.json",
+                     PI_AGENT_DIR / "pi-claude-marketplace/state.json"):
+            _retire_dagster_entries(file)
+
+
 def retire_skills(ctx):
     """Remove skills this repo no longer installs (``RETIRED_SKILLS``).
 
@@ -2076,6 +2150,7 @@ def provision(ctx, ids, codegraph_installer):
         return
     logger.info("agents: %s", ", ".join(ids))
     ensure_shared_root(ctx)
+    reconcile_dagster(ctx, ids)
 
     agents = [Agent.get(i) for i in ids]
     for agent in agents:
@@ -2121,6 +2196,7 @@ def plan_items(ctx, ids, add):
         return
     add("config", "shared agent root: {} (instruction source) + {} (loose skills)".format(
         SHARED_INSTRUCTIONS, SHARED_SKILLS))
+    add("config", "replace Dagster plugin and HP/Dagster+ MCP with pinned development skills")
     for agent in (Agent.get(i) for i in ids):
         agent.plan(ctx, add)
     retired = [name for name in RETIRED_SKILLS
