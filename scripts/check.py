@@ -134,6 +134,21 @@ def check_data():
         fail(f"lark.toml: malformed scopes: {', '.join(bad)}")
     ok(f"lark.toml: {len(scopes)} allowed user scopes")
 
+    orca = tomllib.loads((DATA / "orca.toml").read_text()).get("orca", {})
+    prefs = orca.get("preferences", {})
+    disabled = prefs.get("disabledTuiAgents", [])
+    if set(prefs) != {"disabledTuiAgents", "agentDefaultSurface"} or not isinstance(disabled, list):
+        fail("orca.toml: expected disabledTuiAgents list and agentDefaultSurface")
+    else:
+        mise_orca = tomllib.loads((DATA / "mise.toml").read_text()).get("orca", {}).get("mise", {})
+        npm_orca = tomllib.loads((DATA / "node.toml").read_text()).get("orca", {}).get("npm", {})
+        managed = {"claude"} | {("antigravity" if k == "agy" else k) for k in (*mise_orca, *npm_orca)}
+        conflicts = sorted(managed.intersection(disabled))
+        if conflicts:
+            fail(f"orca.toml: managed agents disabled: {', '.join(conflicts)}")
+        else:
+            ok(f"orca.toml: {len(disabled)} disabled agents (claude and managed server CLIs enabled)")
+
 
 def check_scripts():
     print("scripts")

@@ -384,9 +384,10 @@ is printed. A new client still needs pairing. This hook runs on apply,
 independently of the Claude/Pi setup selection. It installs no login service.
 
 Once ready, the hook runs the same script as `just orca-agents`. Missing
-CLIs come from `[orca.mise]` and `[orca.npm]`. Codex, Pi, Antigravity and
-DSH share visibility and Chat mode. Choose the default separately in each
-server. The hook leaves credentials and permissions alone.
+CLIs come from `[orca.mise]` and `[orca.npm]`. Claude (when installed),
+Codex, Pi, Antigravity and DSH share visibility and Chat mode. Choose the
+default separately in each server. The hook leaves credentials and
+permissions alone.
 
 Each server needs its own private stateRoot. Only `~/.orca-remote` and
 `~/orca` are linked. Keep `~/.orca` on local disk for SQLite WAL and sockets.

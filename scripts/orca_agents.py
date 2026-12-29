@@ -7,6 +7,7 @@
 
 import argparse
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -83,7 +84,22 @@ def provision():
                     "--ignore-scripts",
                     package,
                 )
+    # Claude Code is installed by scripts/agents.py, not mise/npm.
+    if (
+        "claude" in found
+        or shutil.which("claude")
+        or os.access(Path.home() / ".local/bin/claude", os.X_OK)
+    ):
+        expected.add("claude")
     return expected
+
+
+def setting_matches(key, current_value, desired_value):
+    if key == "disabledTuiAgents":
+        return isinstance(current_value, list) and set(current_value) == set(
+            desired_value
+        )
+    return current_value == desired_value
 
 
 def main():
@@ -99,11 +115,13 @@ def main():
         raise SystemExit("Unexpected Orca settings keys")
     if expected.intersection(prefs["disabledTuiAgents"]):
         raise SystemExit("Orca preferences conflict with the CLI inventory")
-    patch = {k: v for k, v in prefs.items() if current.get(k) != v}
+    patch = {
+        k: v for k, v in prefs.items() if not setting_matches(k, current.get(k), v)
+    }
     if patch:
         rpc("settings.update", patch)
     actual = rpc("settings.get", {})["settings"]
-    if any(actual.get(k) != v for k, v in prefs.items()):
+    if any(not setting_matches(k, actual.get(k), v) for k, v in prefs.items()):
         raise SystemExit("Orca did not apply all Agent settings")
     agents = detected()
     if agents.keys() != expected:

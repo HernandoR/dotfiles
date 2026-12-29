@@ -1,7 +1,6 @@
 [orca.preferences]
 agentDefaultSurface = "chat"
 disabledTuiAgents = [
-  "claude",
   "claude-agent-teams",
   "openclaude",
   "grok",
