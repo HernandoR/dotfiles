@@ -1,0 +1,8 @@
+schema_version = 1
+host_class = "managed"
+allowed_clients = ["claude"]
+repository_bindings = []
+allow_shared_writes = false
+allow_repository_writes = false
+allow_permission_sync = false
+allow_credential_sync = false

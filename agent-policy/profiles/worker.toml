@@ -1,0 +1,17 @@
+schema_version = 1
+role = "worker"
+launcher = "orca"
+client = "claude"
+checkout_kind = "child"
+scope = "one-new-session"
+max_experiments = 1
+
+[experiments.short-listing]
+active = false
+intent = "limit-listed-description-length"
+characters = 200
+
+[experiments.optional-suite]
+active = false
+intent = "omit-optional-plugin"
+capability = "compound-engineering"
