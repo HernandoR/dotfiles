@@ -1,0 +1,38 @@
+schema_version = 1
+revision = "0.1.0"
+stage = "P0"
+mode = "review-only"
+active_bindings = []
+
+[references]
+host = "hosts/managed.toml"
+profile = "profiles/worker.toml"
+harness = "harnesses/orca-claude.md"
+source_inventory = "harnesses/not3-ferrum.md"
+
+[resolution]
+match = ["host_class", "repository_alias", "checkout_kind", "launcher", "role", "client", "experiment"]
+order = ["baseline", "host_constraints", "profile", "explicit_experiment"]
+unknown = "stop"
+conflict = "stop"
+unsupported = "stop"
+write_targets = []
+
+[baseline]
+model_intent = "preserve-selection"
+effort_intent = "preserve-selection"
+skill_visibility = "preserve"
+plugin_selection = "preserve"
+mcp_selection = "preserve"
+protected = ["permissions", "approvals", "trust", "security", "hooks", "credentials", "environment", "memory", "project_tools", "required_skills"]
+
+# Synthetic input only. This table is never a binding.
+[example]
+host_class = "managed"
+repository_alias = "sample"
+checkout_kind = "child"
+launcher = "orca"
+role = "worker"
+client = "claude"
+experiment = "short-listing"
+expected = "review-only"
