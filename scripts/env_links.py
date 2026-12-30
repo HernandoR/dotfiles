@@ -39,6 +39,8 @@ import stat
 import subprocess
 import sys
 import time
+
+import devpod
 import tomllib
 
 # Die quietly when stdout is closed early (`… | head`) instead of ending in a
@@ -251,7 +253,10 @@ def run(state_root, env, dry_run, plan_only):
     for name, e in live.items():
         repair_file(r, root, name, e)
     backups = []
+    pod = devpod.active(HOME, env, root)
     for name, e in live.items():
+        if name == ".agents" and pod and (HOME / name).is_symlink():
+            continue  # Never bounce a live local view back to the shared root.
         place_link(r, name, target_of(root, name, e), backups)
     # Setup can be disabled or unchanged. Seed only after migrating a real
     # ~/.agents directory, using the same initial text as agent provisioning.
@@ -264,6 +269,9 @@ def run(state_root, env, dry_run, plan_only):
                     f.write(SHARED_INSTRUCTIONS_SEED)
             r.plan("config", f"seed {source}")
             r.do(f"seed {source}", seed_instructions)
+        if pod:
+            r.plan("config", "refresh local DevPod instructions and reference")
+            r.do("refresh DevPod instructions", lambda: devpod.activate(HOME, source.parent))
     for name, spec in links.items():
         if not applies(spec, env):
             continue

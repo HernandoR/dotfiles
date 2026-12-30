@@ -19,6 +19,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+import devpod
 import env_links
 import tomllib
 from orca_agents import DATA, ORCA, rpc, run
@@ -258,10 +259,12 @@ def start():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-root", required=True, type=Path)
+    parser.add_argument("--env", default="")
     args = parser.parse_args()
     os.umask(0o077)
     live = ready()
     persist(args.state_root, live)
+    devpod.configure_bot(Path.home(), args.env, args.state_root)
     if not live:
         start()
     run("uv", "run", "--script", Path(__file__).with_name("orca_agents.py"))

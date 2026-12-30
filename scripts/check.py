@@ -309,6 +309,81 @@ def check_instruction_links():
         ok("shared instruction links, migration, repair and conflict handling")
 
 
+def check_devpod():
+    import json
+    from unittest.mock import patch
+
+    import devpod
+    import orca_server
+
+    with tempfile.TemporaryDirectory() as tmp:
+        home = pathlib.Path(tmp).resolve()
+        state = home / "state"
+        shared = state / ".agents"
+        shared.mkdir(parents=True)
+        (home / ".jc_env.sh").touch()
+        (home / ".agents").symlink_to(shared)
+        (shared / "skills").mkdir()
+        source = shared / "AGENTS.md"
+        source.write_text("owner instructions\n")
+        devpod.activate(home, shared)
+        if (home / ".agents").resolve() != shared:
+            fail("generic instruction seed should remain shared")
+        original = "owner instructions\n- hp-dagster\n- dagster-hp\nkeep this rule\n"
+        source.write_text(original)
+        devpod.activate(home, shared)
+        before = (home / ".agents").lstat()
+        devpod.activate(home, shared)
+        if (before != (home / ".agents").lstat() or source.read_text() != original
+                or (home / ".agents/AGENTS.md").read_text() != "owner instructions\nkeep this rule\n"
+                or not (home / ".agents/skills").samefile(shared / "skills")):
+            fail("DevPod view changed shared content or lost owner rules")
+        profile = home / ".orca"
+        root = pathlib.Path("/fsx/test")
+        with (patch.object(devpod.platform, "system", return_value="Linux"),
+              patch.object(devpod.platform, "node", return_value="test-dev-pod1"),
+              patch.object(orca_server, "ORCA", profile)):
+            devpod.configure_bot(home, "mewtant", root)
+            if profile.exists():
+                fail("created a phantom profile")
+            snap = state / orca_server.SNAPSHOTS[0]
+            db = snap / "profiles/test/profile-state.db"
+            db.parent.mkdir(parents=True)
+            db.touch()
+            (snap / "orca-profile-index.json").write_text("{}")
+            bot = pathlib.Path("bots/mldatakit-fixture")
+            (snap / bot).mkdir(parents=True)
+            (snap / bot / "bot.json").write_text(json.dumps(
+                {"id": "fixture", "name": "mldatakit", "agent": "claude"}))
+            orca_server.restore_profile(state)
+            settings = profile / bot / ".claude/settings.local.json"
+            wrong = profile / "bots/mldatakit-mismatch"
+            wrong.mkdir()
+            (wrong / "bot.json").write_bytes((profile / bot / "bot.json").read_bytes())
+            (profile / "bots/mldatakit-linked").symlink_to(profile / bot)
+            devpod.configure_bot(home, "default", root)
+            devpod.configure_bot(home, "mewtant", state)
+            with patch.object(devpod.platform, "system", return_value="Darwin"):
+                devpod.configure_bot(home, "mewtant", root)
+            if settings.exists():
+                fail("non-DevPod settings changed")
+            devpod.configure_bot(home, "mewtant", root)
+            if (wrong / ".claude").exists():
+                fail("Bot identity mismatch was ignored")
+            if json.loads(settings.read_text()) != {"skillListingMaxDescChars": 200}:
+                fail("fresh Bot did not get exactly the description limit")
+            settings.write_text('{"env":{"keep":"yes"},"skillListingMaxDescChars":300}')
+            settings.chmod(0o640)
+            devpod.configure_bot(home, "mewtant", root)
+            before = settings.stat()
+            devpod.configure_bot(home, "mewtant", root)
+            if (settings.stat() != before or before.st_mode & 0o777 != 0o640
+                    or json.loads(settings.read_text()) != {
+                        "env": {"keep": "yes"}, "skillListingMaxDescChars": 200}):
+                fail("Bot settings merge, mode or idempotence")
+        ok("DevPod instruction view and Bot restore, merge, repeat and host gates")
+
+
 def main():
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(__doc__.strip())
@@ -317,6 +392,7 @@ def main():
     check_scripts()
     check_bootstrap_contract()
     check_instruction_links()
+    check_devpod()
     check_render()
     print()
     if failures:
